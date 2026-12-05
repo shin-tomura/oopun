@@ -1,0 +1,1360 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>箱庭小駅伝SS 交流戦</title>
+<!--
+  箱庭小駅伝SSのアプリ(交流戦の主催者の画面の「大会のページを書き出す」)が書き出した、交流戦の大会のページです。
+  このファイルをサイトに置いてください(https で開けるところに置くと、コピーのボタンがよく動きます)。
+  中身は、いちばん下の data の JSON です。書き換えるときは、アプリでもう一度書き出してください。
+-->
+<style>
+  :root {
+    --bg: #f3f4f6;
+    --card: #ffffff;
+    --text: #1d1f23;
+    --sub: #5c6270;
+    --line: #dde1e7;
+    --accent: #f39c12;
+    --accent-text: #1d1f23;
+    --mi: #b9670a;
+    --ok: #1e8e3e;
+    --ng: #d93025;
+    --pre: #f7f8fa;
+    --erabi: #ffe8a3;
+    --kin: #d9a400;
+    --kin-bg: #fff4cc;
+    --kin-t: #8a6300;
+    --gin: #9aa7b4;
+    --gin-bg: #f0f3f6;
+    --gin-t: #475260;
+    --dou: #c8742f;
+    --dou-bg: #fbe9dc;
+    --dou-t: #9a4e14;
+    /* レース分析チャートの4本の線(3.1.1。アプリの色を明るい表示で読める濃さに) */
+    --bs0: #b07d00;
+    --bs1: #0b74c4;
+    --bs2: #c2185b;
+    --bs3: #2e7d32;
+    /* コース紹介の登りと下り(3.1.1) */
+    --up: #c2189e;
+    --down: #00838f;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #111316;
+      --card: #1c1f24;
+      --text: #eceef2;
+      --sub: #a3a9b5;
+      --line: #333842;
+      --pre: #15171b;
+      --mi: #f6c26b;
+      --ok: #5bd17a;
+      --ng: #ff6b5e;
+      --erabi: #5a4710;
+      --kin: #ffd740;
+      --kin-bg: rgba(255, 193, 7, 0.15);
+      --kin-t: #ffd740;
+      --gin: #e0f7fa;
+      --gin-bg: rgba(255, 255, 255, 0.1);
+      --gin-t: #b2ebf2;
+      --dou: #ef6c00;
+      --dou-bg: rgba(239, 108, 0, 0.12);
+      --dou-t: #ffcc80;
+      --bs0: #ffd740;
+      --bs1: #40c4ff;
+      --bs2: #ff4081;
+      --bs3: #b2ff59;
+      --up: #ff52ee;
+      --down: #00e5ff;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: system-ui, -apple-system, "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", "Yu Gothic", sans-serif;
+    line-height: 1.7;
+    -webkit-text-size-adjust: 100%;
+  }
+  header {
+    background: #111316;
+    color: #fff;
+    padding: 20px 16px 16px;
+    border-bottom: 4px solid var(--accent);
+  }
+  header .naka { max-width: 640px; margin: 0 auto; }
+  header .logo { margin: 0; font-size: 14px; color: #f6c26b; letter-spacing: 0.05em; }
+  header h1 { margin: 4px 0 0; font-size: 24px; line-height: 1.4; }
+  header .hi { margin: 4px 0 0; font-size: 14px; color: #c8ccd4; }
+  header .raceban { margin: 8px 0 0; font-size: 20px; font-weight: bold; color: #f6c26b; }
+  main { max-width: 640px; margin: 0 auto; padding: 8px 16px 32px; }
+  section {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 16px;
+    margin: 16px 0;
+  }
+  h2 { margin: 0 0 8px; font-size: 19px; }
+  h3 { margin: 18px 0 4px; font-size: 17px; }
+  p { margin: 8px 0; }
+  ol { margin: 8px 0; padding-left: 1.4em; }
+  li { margin: 4px 0; }
+  .sub { color: var(--sub); font-size: 14px; }
+  .botan {
+    display: block;
+    width: 100%;
+    margin: 12px 0 4px;
+    padding: 14px 12px;
+    font-size: 18px;
+    font-weight: bold;
+    text-align: center;
+    text-decoration: none;
+    color: var(--accent-text);
+    background: var(--accent);
+    border: none;
+    border-radius: 10px;
+    cursor: pointer;
+  }
+  .botan:disabled { opacity: 0.4; cursor: default; }
+  .botan2 {
+    display: inline-block;
+    margin: 8px 8px 0 0;
+    padding: 8px 14px;
+    font-size: 15px;
+    color: var(--text);
+    background: transparent;
+    border: 1px solid var(--sub);
+    border-radius: 999px;
+    cursor: pointer;
+  }
+  .shirase { min-height: 1.7em; font-weight: bold; }
+  .hitokoto { margin: 0; font-weight: bold; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .noscript p { margin: 0; font-weight: bold; color: #b45309; }
+  .made { font-weight: bold; color: var(--mi); }
+  .shirase.ok { color: var(--ok); }
+  .shirase.ng { color: var(--ng); }
+  details { margin: 12px 0 0; }
+  section > details:first-child { margin-top: 0; }
+  summary { cursor: pointer; font-weight: bold; }
+  .dankai > details > summary { font-size: 18px; }
+  .saishin { color: var(--mi); font-size: 14px; margin-left: 6px; }
+  .atama { margin: 2px 0; color: var(--sub); font-size: 14px; }
+  .matomari { margin: 10px 0 0; }
+  .g { padding: 1px 6px; border-radius: 4px; font-size: 15px; overflow-wrap: anywhere; }
+  .g.s0 { font-weight: bold; }
+  .g.s2 { color: var(--sub); font-size: 14px; }
+  .g.mi { color: var(--mi); font-weight: bold; margin-top: 4px; }
+  .g.erabi { background: var(--erabi); }
+  .henkou { color: var(--ng); font-weight: bold; }
+  /* チームごとに畳む(3.1.1) */
+  details.tatami { margin: 4px 0 0; }
+  details.tatami > summary { font-weight: normal; }
+  details.tatami > summary .g { display: inline; padding: 1px 4px; }
+  .tatami-botan { margin: 4px 0 0; }
+  .tatami-botan .botan2 { margin: 4px 8px 0 0; padding: 4px 12px; font-size: 14px; }
+  /* コース紹介(3.1.1。アプリのコース紹介と同じ形。登りと下りの色は、明るい表示では読める濃さに) */
+  .cs-k { border-top: 1px solid var(--line); padding: 8px 0 6px; }
+  .cs-mi { font-weight: bold; font-size: 16px; }
+  .cs-tsugi { display: inline-block; margin-left: 8px; padding: 0 8px; font-size: 13px; font-weight: bold; color: var(--accent-text); background: var(--accent); border-radius: 999px; }
+  .cs-bar { display: flex; align-items: center; height: 30px; margin: 4px 0 2px; }
+  .cs-up { background: var(--up); border-radius: 4px; }
+  .cs-down { background: var(--down); border-radius: 4px; }
+  .cs-hei { height: 2px; background: var(--sub); opacity: 0.5; }
+  .cs-shisuu { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 8px; font-size: 13px; font-weight: bold; }
+  .cs-u { color: var(--up); } .cs-d { color: var(--down); }
+  .cs-suu p { margin: 1px 0; font-size: 14px; font-weight: bold; }
+  .cs-kaisetsu { margin: 6px 0; padding: 8px 10px; background: var(--pre); border-radius: 8px; }
+  .cs-kaisetsu p { margin: 2px 0; }
+  select {
+    width: 100%;
+    margin: 4px 0;
+    padding: 10px 8px;
+    font-size: 16px;
+    color: var(--text);
+    background: var(--pre);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+  }
+  textarea {
+    width: 100%;
+    height: 7em;
+    margin: 8px 0 0;
+    padding: 8px;
+    font-family: ui-monospace, Menlo, Consolas, monospace;
+    font-size: 12px;
+    color: var(--text);
+    background: var(--pre);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    word-break: break-all;
+  }
+  .kimari p { margin: 2px 0; }
+  /* 受付の決まり(3.1.1)。ログインが要ることと締め切りは目立たせる */
+  .uk { margin: 8px 0 12px; padding: 10px 12px; background: var(--pre); border: 1px solid var(--line); border-radius: 10px; }
+  .uk h3 { margin: 0 0 4px; font-size: 16px; }
+  .uk p { margin: 4px 0; overflow-wrap: anywhere; }
+  .uk p.juuyou { padding: 6px 10px; font-weight: bold; background: var(--kin-bg); border-left: 4px solid var(--ng); border-radius: 6px; }
+  /* レース分析チャート(3.1.1) */
+  .bs-kijun { display: flex; align-items: center; gap: 8px; }
+  .bs-kijun label { flex: none; }
+  .bs-kijun select { flex: 1; width: auto; min-width: 0; }
+  .bs-kijun select.bs-shu { flex: 2; }
+  .bs-kijun select.bs-naka { flex: 3; }
+  .bs-erabu { display: grid; grid-template-columns: repeat(auto-fit, minmax(8.5em, 1fr)); gap: 0 10px; }
+  .bs-e { display: flex; align-items: center; gap: 6px; min-width: 0; }
+  .bs-e select { flex: 1; width: auto; min-width: 0; font-size: 15px; }
+  .bs-iro { display: inline-block; flex: none; width: 14px; height: 14px; border-radius: 3px; }
+  #bs-zu svg { display: block; width: 100%; height: auto; margin: 8px 0 0; }
+  #bs-zu text { fill: var(--sub); font-size: 13px; }
+  .bs-waku { fill: none; stroke: var(--line); }
+  .bs-kousi { stroke: var(--line); stroke-width: 1; }
+  .bs-zero { stroke: var(--ng); stroke-width: 1.5; stroke-dasharray: 5 5; }
+  .bs-sen { fill: none; stroke-width: 3; stroke-linejoin: round; stroke-linecap: round; }
+  .bs-ten { stroke: var(--card); stroke-width: 1.5; }
+  .bs-hit { fill: transparent; cursor: pointer; }
+  .bs-c0 { background: var(--bs0); } .bs-s0 { stroke: var(--bs0); } .bs-t0 { fill: var(--bs0); }
+  .bs-c1 { background: var(--bs1); } .bs-s1 { stroke: var(--bs1); } .bs-t1 { fill: var(--bs1); }
+  .bs-c2 { background: var(--bs2); } .bs-s2 { stroke: var(--bs2); } .bs-t2 { fill: var(--bs2); }
+  .bs-c3 { background: var(--bs3); } .bs-s3 { stroke: var(--bs3); } .bs-t3 { fill: var(--bs3); }
+  /* 歴代記録(3.1.1) */
+  table.kr { border-collapse: collapse; font-size: 14px; line-height: 1.5; font-variant-numeric: tabular-nums; }
+  table.kr th, table.kr td { padding: 4px 8px; text-align: left; white-space: nowrap; border-bottom: 1px solid var(--line); }
+  table.kr th { font-weight: normal; color: var(--sub); }
+  table.kr tr.konkai td { background: var(--erabi); font-weight: bold; }
+  /* 記事(3.1.0) */
+  .kiji { margin: 12px 0 16px; padding: 12px; background: var(--pre); border: 1px solid var(--line); border-left: 4px solid var(--ng); border-radius: 10px; }
+  .kiji p { margin: 6px 0; }
+  .kiji .kiji-site { margin: 0; font-size: 12px; font-weight: bold; color: var(--ng); }
+  .kiji .kiji-m { margin: 4px 0; font-size: 17px; line-height: 1.5; }
+  .kiji .kiji-d { margin: 0 0 8px; font-size: 12px; color: var(--sub); }
+  .kiji .kiji-l { font-weight: bold; }
+  .kiji .kiji-c { padding-left: 10px; border-left: 3px solid var(--sub); }
+  .kiji .kiji-k { margin: 12px 0 4px; font-size: 15px; }
+  .kiji-hw { margin: 10px 0 0; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  table.kiji-h { border-collapse: collapse; font-size: 13px; line-height: 1.5; font-variant-numeric: tabular-nums; }
+  table.kiji-h caption { padding: 2px 0 4px; font-weight: bold; text-align: left; }
+  table.kiji-h th, table.kiji-h td { padding: 3px 8px; text-align: left; white-space: nowrap; border-bottom: 1px solid var(--line); }
+  table.kiji-h th { font-weight: normal; color: var(--sub); }
+  /* エントリー選手の参考タイム(3.1.0)：スマホでは名前の列を左に固定し、タイムの列を横にずらす */
+  .kiri { display: flex; margin: 10px 0 6px; border: 1px solid var(--line); border-radius: 999px; overflow: hidden; }
+  .kiri button {
+    flex: 1;
+    padding: 8px 4px;
+    font-size: 15px;
+    color: var(--text);
+    background: transparent;
+    border: none;
+    cursor: pointer;
+  }
+  .kiri button + button { border-left: 1px solid var(--line); }
+  .kiri button[aria-pressed="true"] { background: var(--accent); color: var(--accent-text); font-weight: bold; }
+  .hyou-waku {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    margin: 8px 0 0;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+  }
+  table.sk { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 15px; line-height: 1.4; font-variant-numeric: tabular-nums; }
+  table.sk th, table.sk td {
+    padding: 6px 6px;
+    text-align: right;
+    white-space: nowrap;
+    background: var(--card);
+    border-bottom: 1px solid var(--line);
+  }
+  table.sk tbody tr:last-child td { border-bottom: none; }
+  table.sk th { font-size: 13px; font-weight: normal; color: var(--sub); }
+  table.sk th button { padding: 0; font: inherit; color: inherit; background: none; border: none; cursor: pointer; }
+  table.sk th.nara { color: var(--mi); font-weight: bold; }
+  table.sk .nm, table.sk .nm2 { min-width: 7.5em; max-width: 9.5em; text-align: left; white-space: normal; }
+  table.sk .nm { position: sticky; left: 0; z-index: 1; border-right: 1px solid var(--line); }
+  table.sk .nm2 { width: 100%; }
+  table.sk td.erabi { background: var(--erabi); }
+  /* 持ちタイム一覧と同じく、タイムの下に表の中の順位。1〜3位は金・銀・銅の枠と色 */
+  table.sk td.ta { line-height: 1.25; text-align: center; }
+  table.sk td.nashi, table.sk th:not(.nm):not(.nm2) { text-align: center; }
+  .sk-j { display: block; font-size: 11px; font-weight: bold; color: var(--sub); }
+  table.sk td.r1 { background: var(--kin-bg); box-shadow: inset 0 0 0 3px var(--kin); color: var(--kin-t); font-weight: bold; }
+  table.sk td.r2 { background: var(--gin-bg); box-shadow: inset 0 0 0 2.5px var(--gin); color: var(--gin-t); font-weight: bold; }
+  table.sk td.r3 { background: var(--dou-bg); box-shadow: inset 0 0 0 2px var(--dou); color: var(--dou-t); font-weight: bold; }
+  table.sk td.r1 .sk-j { color: var(--kin); }
+  table.sk td.r2 .sk-j { color: var(--gin-t); }
+  table.sk td.r3 .sk-j { color: var(--dou); }
+  table.sk td.nashi { color: var(--sub); }
+  table.sk tr.kugiri td { text-align: center; color: var(--sub); }
+  .sk-mei { font-weight: bold; overflow-wrap: anywhere; }
+  .sk-sub { font-size: 12px; color: var(--sub); overflow-wrap: anywhere; }
+  #sk-setsumei { white-space: pre-line; }
+  .sk-erabu { display: flex; flex-wrap: wrap; gap: 0 8px; }
+  .sk-erabu select { flex: 1 1 9em; width: auto; min-width: 0; font-size: 15px; }
+  .sk-erabu.team #sk-sel { flex-basis: 100%; }
+  .sk-erabu.kukan #sk-sel { flex: 0 0 5.5em; }
+  @media (max-width: 360px) {
+    table.sk { font-size: 14px; }
+    table.sk th, table.sk td { padding: 5px 5px; }
+    table.sk .nm, table.sk .nm2 { min-width: 6.5em; }
+  }
+  footer { max-width: 640px; margin: 0 auto; padding: 0 16px 32px; color: var(--sub); font-size: 13px; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<header>
+  <div class="naka">
+    <p class="logo" id="logo">箱庭小駅伝SS 交流戦</p>
+    <h1 id="mei">交流戦</h1>
+    <p class="hi" id="hi"></p>
+    <p class="raceban" id="raceban" hidden></p>
+    <p class="hi" id="raceban-s" hidden>アプリでまとめた文を読んだときのレースの番号と同じなら、同じレースです。</p>
+  </div>
+</header>
+
+<main>
+  <section id="js-nashi" class="noscript">
+    <p>このページの中身は、Safari や Chrome などのブラウザで開くと出ます(ファイルのプレビューでは出ません)。</p>
+  </section>
+  <section id="hitokoto-sec" hidden>
+    <p class="hitokoto" id="hitokoto"></p>
+  </section>
+
+  <section id="cs-sec" hidden>
+    <details id="cs-d">
+      <summary id="cs-sum">コース紹介</summary>
+      <div class="kiri" role="group" aria-label="コース紹介の切り替え">
+        <button type="button" id="cs-m-zu" aria-pressed="true">グラフ</button>
+        <button type="button" id="cs-m-suu" aria-pressed="false">詳細数値</button>
+      </div>
+      <div class="cs-kaisetsu sub" id="cs-kaisetsu">
+        <p>・グラフの太さは勾配を表し、最大10%を基準に描いています。</p>
+        <p>・登り指とは登り指数を表し、登り距離割合×平均勾配×10000で求められます。下り指も同様です。</p>
+        <p>・UDはアップダウン回数を表します。</p>
+      </div>
+      <div id="cs-list"></div>
+      <button type="button" class="botan2" id="cs-copy">コースの文をコピー</button>
+      <p class="shirase" id="cs-shirase" aria-live="polite"></p>
+    </details>
+  </section>
+
+  <section id="live" hidden>
+    <h2 id="live-dai">自分のアプリの生中継で観る</h2>
+    <p id="live-p">この大会のレースを、箱庭小駅伝SSのアプリで、生中継で観られます。レースはアプリが計算し直すので、主催者が観たものと同じになります。</p>
+    <p class="made" id="live-made" hidden></p>
+    <ol>
+      <li id="live-li1">下の「文字列をコピー」を押します。</li>
+      <li id="live-li2">箱庭小駅伝SSを開き、説明画面の設定タブの「交流戦(ほかのプレイヤーのチームと走る)」を押します。</li>
+      <li id="live-li3">「■あとで同じレースを見る」の「コピーした結果の文字列を読む」を押します(iPhone で貼り付けの許可を聞かれたら、許可してください)。</li>
+      <li id="live-li4">読み込むと、何区から観るかを選べます(前に観た人は、続きの区間が選ばれています)。「生中継で見る」を押すと始まります。</li>
+    </ol>
+    <button type="button" class="botan" id="copy">文字列をコピー</button>
+    <p class="shirase" id="shirase" aria-live="polite"></p>
+    <p class="sub" id="nagasa"></p>
+    <details id="komaru">
+      <summary>うまくコピーできないとき</summary>
+      <p class="sub" id="komaru-p">下の枠の文字を全部選んでコピーし、アプリの「コピーした結果の文字列を読む」を押してください。</p>
+      <textarea id="waku" readonly></textarea>
+      <button type="button" class="botan2" id="zenbu">全部選ぶ</button>
+      <p class="sub" id="furui">アプリの版が3.1.0より前のときは、「ファイルで受け取る」で保存し、交流戦の画面の「交流戦の結果のファイルを読む」でそのファイルを開いてください(3.1.0より前のアプリでは、すぐに結果の画面が開きます。生中継は、結果の画面の「実況で振り返る」で見られます)。</p>
+      <button type="button" class="botan2" id="dl">ファイルで受け取る</button>
+      <p class="sub" id="furui2" hidden>この文字列は、3.1.0以上のアプリで読めます。</p>
+    </details>
+  </section>
+
+  <section id="boshuu" hidden>
+    <h2>エントリーの送り方</h2>
+    <div class="uk" id="uk" hidden>
+      <h3>受付の決まり</h3>
+      <div id="uk-kimari"></div>
+    </div>
+    <ol>
+      <li>下の「大会要項の文字列をコピー」を押します。</li>
+      <li>箱庭小駅伝SSの説明画面の設定タブの「交流戦(ほかのプレイヤーのチームと走る)」で「大会要項を貼ってエントリーを作る」を押し、「コピーした文字列を読む」を押して、エントリーを作ります(iPhone で貼り付けの許可を聞かれたら、許可してください)。</li>
+      <li id="form-li">できたエントリーの「文字列をコピー」を押し、下の「エントリーのフォームを開く」から貼って送ります。</li>
+    </ol>
+    <button type="button" class="botan" id="ycopy">大会要項の文字列をコピー</button>
+    <p class="shirase" id="yshirase" aria-live="polite"></p>
+    <a class="botan" id="form" href="#" target="_blank" rel="noopener" hidden>エントリーのフォームを開く</a>
+    <p class="sub">大会の決まりとコースは、ページの下の「大会要項」にあります。</p>
+  </section>
+
+  <section id="team-sec" hidden>
+    <h2>チームを選ぶ</h2>
+    <select id="team" aria-label="チームを選ぶ"></select>
+    <p class="sub">選んだチームの行に色が付きます。選んだチームは、この端末のこのブラウザに覚えます。</p>
+  </section>
+
+  <section id="sankou-sec" hidden>
+    <details id="sankou-d">
+      <summary>エントリー選手の参考タイム(7種目)</summary>
+      <p class="sub" id="sk-p">交流戦の設定で、乱数や調子を入れずに走ったときのタイムです(参考。自己ベストではありません)。登り・下り・クロカン・ロードは10kmです。</p>
+      <p class="sub" id="sk-jun"></p>
+      <div class="kiri" role="group" aria-label="表の切り替え">
+        <button type="button" id="sk-m-team" aria-pressed="true">チーム</button>
+        <button type="button" id="sk-m-kukan" aria-pressed="false">区間</button>
+        <button type="button" id="sk-m-zentai" aria-pressed="false">全体</button>
+      </div>
+      <div class="sk-erabu">
+        <select id="sk-sel" aria-label="チーム・区間・種目を選ぶ"></select>
+        <select id="sk-nara" aria-label="並べ方"></select>
+      </div>
+      <p class="sub" id="sk-setsumei"></p>
+      <p class="sub" id="sk-yoko" hidden>表を横にずらすと、残りの種目が見られます。</p>
+      <div class="hyou-waku" id="sk-waku"><table class="sk" id="sk-hyou"></table></div>
+      <button type="button" class="botan2" id="sk-zenin" hidden>全員を出す</button>
+    </details>
+  </section>
+
+  <div id="dankai"></div>
+
+  <section id="bunseki-sec" hidden>
+    <details id="bunseki-d">
+      <summary id="bunseki-sum">レース分析チャート</summary>
+      <p class="sub">開くと、結果が見えます。</p>
+      <div class="kiri" role="group" aria-label="チャートの切り替え">
+        <button type="button" id="bs-m-sa" aria-pressed="true">タイム差推移</button>
+        <button type="button" id="bs-m-juni" aria-pressed="false">順位推移</button>
+      </div>
+      <div class="bs-kijun" id="bs-kijun-w"><label for="bs-kijun-shu">基準</label><select id="bs-kijun-shu" class="bs-shu"></select><select id="bs-kijun" class="bs-naka" aria-label="基準の中身"></select></div>
+      <div class="bs-erabu" id="bs-erabu"></div>
+      <div id="bs-zu"></div>
+      <p class="shirase" id="bs-shirase" aria-live="polite"></p>
+      <p class="sub">タイム差推移は、基準より速いと上、遅いと下に線を引きます(赤い点線が基準)。順位推移は、区間の終わりの順位です。点を押すと、順位と差が出ます。</p>
+    </details>
+  </section>
+
+  <section id="kiroku-sec" hidden>
+    <details id="kiroku-d">
+      <summary id="kiroku-sum">歴代記録</summary>
+      <p class="sub" id="kr-setsumei"></p>
+      <select id="kr-sel" aria-label="表を選ぶ"></select>
+      <div class="hyou-waku"><table class="kr" id="kr-hyou"></table></div>
+      <p class="sub">タイムは秒の切り捨てです。同じタイムは同じ順位で、前の大会の記録を上に並べます。「大会」は第何回かです(「記録に入っている大会」で大会名を見られます)。</p>
+      <div id="kr-moji-w" hidden>
+        <button type="button" class="botan" id="kr-copy">記録の文字列をコピー</button>
+        <p class="shirase" id="kr-shirase" aria-live="polite"></p>
+        <p class="sub" id="kr-tsugi">次の大会の主催者は、アプリの交流戦の主催者の画面の「前の大会までの記録」に、この文字列を貼ると記録を引き継げます。</p>
+        <details id="kr-komaru">
+          <summary>うまくコピーできないとき</summary>
+          <p class="sub">下の枠の文字を全部選んで、コピーしてください。</p>
+          <textarea id="kr-waku" readonly></textarea>
+        </details>
+      </div>
+    </details>
+  </section>
+
+  <section>
+    <details id="youkou-d">
+      <summary>大会要項</summary>
+      <div class="kimari" id="kimari"></div>
+      <h3>コース</h3>
+      <div class="kimari" id="course"></div>
+      <div id="ymoji-w">
+      <h3>大会要項の文字列</h3>
+      <p class="sub">アプリの「大会要項を貼ってエントリーを作る」で使う文字列です。</p>
+      <textarea id="ywaku" readonly></textarea>
+      <button type="button" class="botan2" id="ycopy2">大会要項の文字列をコピー</button>
+      <p class="shirase" id="yshirase2" aria-live="polite"></p>
+      </div>
+    </details>
+  </section>
+</main>
+
+<footer>
+  <p id="footer-p">このページは、箱庭小駅伝SSのアプリの交流戦で、主催者が書き出したものです。#箱庭小駅伝SS</p>
+</footer>
+
+<script type="application/json" id="data">{"oopun":{"nafuda":"試し 2026年12月5日 公式","ban":"6162","seiseki":{"v":1,"kai":1,"ban":"6162","n":2,"mk":1,"km":[21300,23100,21400,20900,20800,20800,21300,21400,23100,23000],"t":[{"j":1,"m":"ららら","s":40213,"o":[20122,1],"f":[20090,1],"k":[["鳥海 陽樹",4,3653,1,1],["井藤 直二",4,4235,2,1],["小野 創汰",3,3808,1,1],["柿崎 光生",3,3874,1,1],["志賀 優輝",3,4549,1,1],["高田 尚",4,3640,2,1],["藤川 洋二",2,4060,1,1],["堀之内 修吾",3,3915,1,1],["江崎 佑輝",2,4234,1,1],["武田 治郎",2,4239,1,1]]},{"j":2,"m":"ららら","s":40487,"o":[20274,2],"f":[20213,2],"k":[["小野 創汰",4,3741,2,2],["藤川 洋二",3,4192,1,2],["中原 涼平",1,3858,2,2],["柿崎 光生",4,3898,2,2],["志賀 優輝",4,4583,2,2],["江崎 佑輝",3,3551,1,2],["堀之内 修吾",4,4085,2,2],["武田 治郎",3,3964,2,2],["園田 寛治",2,4330,2,2],["河野 航太郎",3,4282,2,2]]}]}},"mei":"試し 2026年12月5日 公式","kousin":"2026年12月5日 19時08分","dan":"最終結果","teams":["ららら","ららら"],"dankai":[{"n":"ゴール・最終結果","h":[{"d":"ゴール","a":["2チーム・10区間217.1kmの10区(23km)まで","10区の区間賞: 武田 治郎(2年)(ららら) 1時間10分39秒"],"m":[[{"b":"■総合成績(最終)","s":0},{"b":"1位 ららら　11時間10分13秒","t":0},{"b":"2位 ららら　11時間14分47秒(+4分34秒)","t":1}],[{"b":"■10区の区間順位","s":0},{"b":"区間1位 武田 治郎(2年)(ららら) 1時間10分39秒","t":0},{"b":"区間2位 河野 航太郎(3年)(ららら) 1時間11分22秒","t":1}]]},{"d":"最終結果","a":["2チーム・10区間217.1km・目標順位1位"],"m":[[{"b":"■往路成績","s":0},{"b":"1位 ららら　5時間35分22秒","t":0},{"b":"2位 ららら　5時間37分54秒(+2分32秒)","t":1}],[{"b":"■復路成績","s":0},{"b":"1位 ららら　5時間34分50秒","t":0},{"b":"2位 ららら　5時間36分53秒(+2分02秒)","t":1}],[{"b":"■区間賞","s":0},{"b":"1区 鳥海 陽樹(4年)(ららら) 1時間00分53秒","t":0},{"b":"2区 藤川 洋二(3年)(ららら) 1時間09分52秒","t":1},{"b":"3区 小野 創汰(3年)(ららら) 1時間03分28秒","t":0},{"b":"4区 柿崎 光生(3年)(ららら) 1時間04分34秒","t":0},{"b":"5区 志賀 優輝(3年)(ららら) 1時間15分49秒","t":0},{"b":"6区 江崎 佑輝(3年)(ららら) 59分11秒","t":1},{"b":"7区 藤川 洋二(2年)(ららら) 1時間07分40秒","t":0},{"b":"8区 堀之内 修吾(3年)(ららら) 1時間05分15秒","t":0},{"b":"9区 江崎 佑輝(2年)(ららら) 1時間10分34秒","t":0},{"b":"10区 武田 治郎(2年)(ららら) 1時間10分39秒","t":0}]]},{"d":"チームごとの成績","a":["総合順位の順です。※変更は、当日変更で入った選手です。"],"o":0,"m":[[{"b":"1位 ららら　11時間10分13秒","s":0,"t":0},{"b":"往路5時間35分22秒・復路5時間34分50秒","s":2,"t":0},{"b":"1区 鳥海 陽樹(4年)　1時間00分53秒　区間1位　1位で中継","t":0},{"b":"2区 井藤 直二(4年)　1時間10分35秒　区間2位　1位で中継","t":0},{"b":"3区 小野 創汰(3年)　1時間03分28秒　区間1位　1位で中継","t":0},{"b":"4区 柿崎 光生(3年)　1時間04分34秒　区間1位　1位で中継","t":0},{"b":"5区 志賀 優輝(3年)　1時間15分49秒　区間1位　1位で中継","t":0},{"b":"6区 高田 尚(4年)　1時間00分40秒　区間2位　1位で中継","t":0},{"b":"7区 藤川 洋二(2年)　1時間07分40秒　区間1位　1位で中継","t":0},{"b":"8区 堀之内 修吾(3年)　1時間05分15秒　区間1位　1位で中継","t":0},{"b":"9区 江崎 佑輝(2年)　1時間10分34秒　区間1位　1位で中継","t":0},{"b":"10区 武田 治郎(2年)　1時間10分39秒　区間1位　1位でゴール","t":0}],[{"b":"2位 ららら　11時間14分47秒","s":0,"t":1},{"b":"往路5時間37分54秒・復路5時間36分53秒","s":2,"t":1},{"b":"1区 小野 創汰(4年)　1時間02分21秒　区間2位　2位で中継","t":1},{"b":"2区 藤川 洋二(3年)　1時間09分52秒　区間1位　2位で中継","t":1},{"b":"3区 中原 涼平(1年)　1時間04分18秒　区間2位　2位で中継","t":1},{"b":"4区 柿崎 光生(4年)　1時間04分58秒　区間2位　2位で中継","t":1},{"b":"5区 志賀 優輝(4年)　1時間16分23秒　区間2位　2位で中継","t":1},{"b":"6区 江崎 佑輝(3年)　59分11秒　区間1位　2位で中継","t":1},{"b":"7区 堀之内 修吾(4年)　1時間08分05秒　区間2位　2位で中継","t":1},{"b":"8区 武田 治郎(3年)　1時間06分04秒　区間2位　2位で中継","t":1},{"b":"9区 園田 寛治(2年)　1時間12分10秒　区間2位　2位で中継","t":1},{"b":"10区 河野 航太郎(3年)　1時間11分22秒　区間2位　2位でゴール","t":1}]]}],"k":[{"s":"箱庭スポーツ","c":"交流戦・レース","m":"試し 2026年12月5日 公式、ららら(1)が1区から首位を譲らず優勝","d":"試し 2026年12月5日 公式　ゴールのあと","w":"箱庭スポーツ 宮崎由美","l":"試し 2026年12月5日 公式が行われ、ららら(1)が優勝した。一つの区間の出来が、そのまま順位に表れたレースだった。","b":[{"t":"p","x":"中継所ごとの首位は、1区から10区まではららら(1)。ららら(1)は1区で首位に立つと、一度もトップを譲らなかった。"},{"t":"p","x":"ららら(1)のタイムは11時間10分13秒。2位のららら(2)には4分34秒の差をつけた。"},{"t":"p","x":"往路はららら(1)が5時間35分22秒で1位。復路はららら(1)が5時間34分50秒で1位だった。ららら(1)は往路・復路ともに1位の完全優勝となった。"},{"t":"p","x":"区間賞は、1区がららら(1)の鳥海陽樹(4年)、2区がららら(2)の藤川洋二(3年)、3区がららら(1)の小野創汰(3年)、4区がららら(1)の柿崎光生(3年)、5区がららら(1)の志賀優輝(3年)、6区がららら(2)の江崎佑輝(3年)、7区がららら(1)の藤川洋二(2年)、8区がららら(1)の堀之内修吾(3年)、9区がららら(1)の江崎佑輝(2年)、10区がららら(1)の武田治郎(2年)だった。"},{"t":"c","x":"「区間賞は狙っていました。チームに勢いをつけられてよかったです」と鳥海は笑顔を見せた。"},{"t":"p","x":"目標の1位以内に入った最後のチームはららら(1)。2位のららら(2)は4分34秒届かなかった。"},{"t":"k","x":"記者の目"},{"t":"p","x":"区間のどこかでつまずけば、順位はすぐに入れ替わる。崩れなかったチームが上位に残った大会だった。"}],"h":[{"t":"試し 2026年12月5日 公式の成績","r":["順位","チーム","タイム","トップ差"],"g":[["1","ららら(1)","11時間10分13秒","-"],["2","ららら(2)","11時間14分47秒","+4分34秒"]]},{"t":"区間賞","r":["区間","選手","チーム","タイム"],"g":[["1区","鳥海陽樹","ららら(1)","1時間00分53秒"],["2区","藤川洋二","ららら(2)","1時間09分52秒"],["3区","小野創汰","ららら(1)","1時間03分28秒"],["4区","柿崎光生","ららら(1)","1時間04分34秒"],["5区","志賀優輝","ららら(1)","1時間15分49秒"],["6区","江崎佑輝","ららら(2)","59分11秒"],["7区","藤川洋二","ららら(1)","1時間07分40秒"],["8区","堀之内修吾","ららら(1)","1時間05分15秒"],["9区","江崎佑輝","ららら(1)","1時間10分34秒"],["10区","武田治郎","ららら(1)","1時間10分39秒"]]}]},{"s":"箱庭スポーツ中継","c":"交流戦・実況","m":"試し 2026年12月5日 公式　ららら(1)が1位でゴール","d":"試し 2026年12月5日 公式　ゴール","w":"実況・西川彩　解説・吉川大輔","l":"試し 2026年12月5日 公式、すべてのチームがゴールしました。1位はららら(1)、2位のららら(2)とは4分34秒差でした。","b":[{"t":"p","x":"ららら(1)の武田治郎(2年)が、トップでゴールテープを切りました！タイムは11時間10分13秒です。2位はららら(2)、4分34秒差でした。"},{"t":"p","x":"10区の区間賞は、ららら(1)の武田。1時間10分39秒の走りでした。"},{"t":"p","x":"目標の1位以内に入った最後のチームはららら(1)。2位のららら(2)は4分34秒届きませんでした。"},{"t":"c","x":"解説・吉川大輔「10区間、すべてのたすきが無事につながりました。選手のみなさん、お疲れさまでした」"},{"t":"p","x":"試し 2026年12月5日 公式の中継は、以上です。"}],"h":[{"t":"最終順位(上位10チーム)","r":["順位","チーム","10区の走者","区間順位","トップ差"],"g":[["1位","ららら(1)","武田治郎","1位","-"],["2位","ららら(2)","河野航太郎","2位","+4分34秒"]]}]}]}],"youkou":{"kimari":["・10区間 217.1km　景色: 正月駅伝(冬)","・往路(1〜5区)と復路(6〜10区)に分けて走ります","・最大30チームで走ります。エントリーは走者10人と区間ごとの指示だけです(補欠と当日変更はありません)","・出場制限はありません。調子は全員100です","・目標順位: 全チーム1位(出場チーム数の半分)。生中継の右の順位の一覧と情報集約パネルに点線で出ます","・出られるチーム: 競争モードのチーム(ルール2)・何年目でも"],"course":["1区 21.3km　登り1%・1.0%　下り1%・-1.0%　アップダウン4回","2区 23.1km　登り20%・2.0%　下り5%・-1.0%　アップダウン10回","3区 21.4km　登り－　下り4%・-3.8%　アップダウン4回","4区 20.9km　登り10%・2.0%　下り1%・-1.0%　アップダウン100回","5区 20.8km　登り80%・6.0%　下り10%・-6.0%　アップダウン4回","6区 20.8km　登り10%・6.0%　下り80%・-6.0%　アップダウン4回","7区 21.3km　登り1%・1.0%　下り10%・-2.0%　アップダウン100回","8区 21.4km　登り4%・3.8%　下り－　アップダウン4回","9区 23.1km　登り5%・1.0%　下り20%・-2.0%　アップダウン10回","10区 23km　登り1%・1.0%　下り1%・-1.0%　アップダウン4回","(登り・下りは、その区間の距離の割合・平均の勾配)"],"moji":""},"cs":{"goukei":"217.1km","k":[["21.3km",0.01,0.01,0.01,0.01,4],["23.1km",0.2,0.02,0.05,0.01,10],["21.4km",0.0,0.0,0.04,0.0375,4],["20.9km",0.1,0.02,0.01,0.01,100],["20.8km",0.8,0.06,0.1,0.06,4],["20.8km",0.1,0.06,0.8,0.06,4],["21.3km",0.01,0.01,0.1,0.02,100],["21.4km",0.04,0.0375,0.0,0.0,4],["23.1km",0.05,0.01,0.2,0.02,10],["23km",0.01,0.01,0.01,0.01,4]],"tsugi":-1,"moji":"【試し 2026年12月5日 公式 コース詳細データ】\n\n[1区]\n距離: 21300m\n登り距離割合: 1.0% (平均勾配 0.010) [登り指数:1]\n下り距離割合: 1.0% (平均勾配 0.010) [下り指数:1]\nアップダウン回数: 4回\n\n[2区]\n距離: 23100m\n登り距離割合: 20.0% (平均勾配 0.020) [登り指数:40]\n下り距離割合: 5.0% (平均勾配 0.010) [下り指数:5]\nアップダウン回数: 10回\n\n[3区]\n距離: 21400m\n登り距離割合: 0.0% (平均勾配 0.000) [登り指数:0]\n下り距離割合: 4.0% (平均勾配 0.037) [下り指数:15]\nアップダウン回数: 4回\n\n[4区]\n距離: 20900m\n登り距離割合: 10.0% (平均勾配 0.020) [登り指数:20]\n下り距離割合: 1.0% (平均勾配 0.010) [下り指数:1]\nアップダウン回数: 100回\n\n[5区]\n距離: 20800m\n登り距離割合: 80.0% (平均勾配 0.060) [登り指数:480]\n下り距離割合: 10.0% (平均勾配 0.060) [下り指数:60]\nアップダウン回数: 4回\n\n[6区]\n距離: 20800m\n登り距離割合: 10.0% (平均勾配 0.060) [登り指数:60]\n下り距離割合: 80.0% (平均勾配 0.060) [下り指数:480]\nアップダウン回数: 4回\n\n[7区]\n距離: 21300m\n登り距離割合: 1.0% (平均勾配 0.010) [登り指数:1]\n下り距離割合: 10.0% (平均勾配 0.020) [下り指数:20]\nアップダウン回数: 100回\n\n[8区]\n距離: 21400m\n登り距離割合: 4.0% (平均勾配 0.037) [登り指数:15]\n下り距離割合: 0.0% (平均勾配 0.000) [下り指数:0]\nアップダウン回数: 4回\n\n[9区]\n距離: 23100m\n登り距離割合: 5.0% (平均勾配 0.010) [登り指数:5]\n下り距離割合: 20.0% (平均勾配 0.020) [下り指数:40]\nアップダウン回数: 10回\n\n[10区]\n距離: 23000m\n登り距離割合: 1.0% (平均勾配 0.010) [登り指数:1]\n下り距離割合: 1.0% (平均勾配 0.010) [下り指数:1]\nアップダウン回数: 4回\n\n----------------\n※数値の意味\n・登り指数＝ 登り距離割合 × 平均勾配(絶対値) × 10000\n・下り指数＝ 下り距離割合 × 平均勾配(絶対値) × 10000\n"},"sankou":{"jun":"往路(1〜5区)は当日変更のあと、復路(6〜10区)は区間エントリーのオーダーです(復路の当日変更は、まだ入っていません)。※変更は、当日変更で入った選手です。","teams":[{"s":[{"n":"鳥海 陽樹","g":"4年","k":"1区","t":[804,1654,3650,2162,1495,1743,1673]},{"n":"井藤 直二","g":"4年","k":"2区","t":[856,1751,3727,2249,1583,1818,1703]},{"n":"小野 創汰","g":"3年","k":"3区","t":[825,1693,3775,2126,1575,1790,1714]},{"n":"柿崎 光生","g":"3年","k":"4区","t":[810,1653,3801,2070,1473,1705,1680]},{"n":"志賀 優輝","g":"3年","k":"5区","t":[821,1687,3806,2203,1507,1768,1674]},{"n":"高田 尚","g":"4年","k":"6区","t":[833,1723,3804,2197,1590,1846,1707]},{"n":"藤川 洋二","g":"2年","k":"7区","t":[822,1691,3816,2187,1534,1805,1735]},{"n":"堀之内 修吾","g":"3年","k":"8区","t":[833,1712,3828,2146,1554,1818,1711]},{"n":"江崎 佑輝","g":"2年","k":"9区","t":[802,1667,3829,2105,1511,1720,1686]},{"n":"武田 治郎","g":"2年","k":"10区","t":[854,1758,3840,2153,1592,1883,1715]}]},{"s":[{"n":"小野 創汰","g":"4年","k":"1区","t":[823,1686,3743,2117,1568,1783,1707]},{"n":"藤川 洋二","g":"3年","k":"2区","t":[818,1677,3752,2168,1521,1790,1721]},{"n":"中原 涼平","g":"1年","k":"3区","t":[825,1677,3789,2120,1548,1756,1691]},{"n":"柿崎 光生","g":"4年","k":"4区","t":[809,1647,3795,2063,1468,1699,1674]},{"n":"志賀 優輝","g":"4年","k":"5区","t":[821,1687,3806,2203,1507,1768,1674]},{"n":"江崎 佑輝","g":"3年","k":"6区","t":[801,1663,3808,2099,1506,1716,1681]},{"n":"堀之内 修吾","g":"4年","k":"7区","t":[833,1711,3827,2146,1553,1818,1711]},{"n":"武田 治郎","g":"3年","k":"8区","t":[854,1758,3842,2154,1593,1884,1715]},{"n":"園田 寛治","g":"2年","k":"9区","t":[843,1712,3848,2206,1549,1832,1695]},{"n":"河野 航太郎","g":"3年","k":"10区","t":[834,1715,3861,2176,1570,1783,1735]}]}],"kukan":[{"c":"1区 21.3km　登り1%・1.0%　下り1%・-1.0%　アップダウン4回","d":1},{"c":"2区 23.1km　登り20%・2.0%　下り5%・-1.0%　アップダウン10回","d":2},{"c":"3区 21.4km　登り－　下り4%・-3.8%　アップダウン4回","d":2},{"c":"4区 20.9km　登り10%・2.0%　下り1%・-1.0%　アップダウン100回","d":2},{"c":"5区 20.8km　登り80%・6.0%　下り10%・-6.0%　アップダウン4回","d":2},{"c":"6区 20.8km　登り10%・6.0%　下り80%・-6.0%　アップダウン4回","d":2,"m":1},{"c":"7区 21.3km　登り1%・1.0%　下り10%・-2.0%　アップダウン100回","d":2,"m":1},{"c":"8区 21.4km　登り4%・3.8%　下り－　アップダウン4回","d":2,"m":1},{"c":"9区 23.1km　登り5%・1.0%　下り20%・-2.0%　アップダウン10回","d":2,"m":1},{"c":"10区 23km　登り1%・1.0%　下り1%・-1.0%　アップダウン4回","d":2,"m":1}]},"bunseki":{"made":"ゴール","ks":10,"t":[{"i":0,"r":[3653.3,7888.6,11697.5,15572.3,20122.2,23763.2,27823.4,31738.8,35973.6,40213.2],"j":[1,1,1,1,1,1,1,1,1,1]},{"i":1,"r":[3741.1,7933.4,11791.7,15690.6,20274.2,23825.5,27911.0,31875.4,36205.7,40488.0],"j":[2,2,2,2,2,2,2,2,2,2]}]},"kiroku":{"dai":"歴代記録(この大会まで・第1回まで)","konkai":true,"h":[{"n":"大会記録(総合)","m":["順位","タイム","チーム","大会"],"g":[["1","11時間10分13秒","ららら","第1回"],["2","11時間14分47秒","ららら","第1回"]],"k":[0,1]},{"n":"往路","m":["順位","タイム","チーム","大会"],"g":[["1","5時間35分22秒","ららら","第1回"],["2","5時間37分54秒","ららら","第1回"]],"k":[0,1]},{"n":"復路","m":["順位","タイム","チーム","大会"],"g":[["1","5時間34分50秒","ららら","第1回"],["2","5時間36分53秒","ららら","第1回"]],"k":[0,1]},{"n":"1区","m":["順位","タイム","選手","チーム","大会"],"g":[["1","1時間00分53秒","鳥海 陽樹(4年)","ららら","第1回"],["2","1時間02分21秒","小野 創汰(4年)","ららら","第1回"]],"k":[0,1]},{"n":"2区","m":["順位","タイム","選手","チーム","大会"],"g":[["1","1時間09分52秒","藤川 洋二(3年)","ららら","第1回"],["2","1時間10分35秒","井藤 直二(4年)","ららら","第1回"]],"k":[0,1]},{"n":"3区","m":["順位","タイム","選手","チーム","大会"],"g":[["1","1時間03分28秒","小野 創汰(3年)","ららら","第1回"],["2","1時間04分18秒","中原 涼平(1年)","ららら","第1回"]],"k":[0,1]},{"n":"4区","m":["順位","タイム","選手","チーム","大会"],"g":[["1","1時間04分34秒","柿崎 光生(3年)","ららら","第1回"],["2","1時間04分58秒","柿崎 光生(4年)","ららら","第1回"]],"k":[0,1]},{"n":"5区","m":["順位","タイム","選手","チーム","大会"],"g":[["1","1時間15分49秒","志賀 優輝(3年)","ららら","第1回"],["2","1時間16分23秒","志賀 優輝(4年)","ららら","第1回"]],"k":[0,1]},{"n":"6区","m":["順位","タイム","選手","チーム","大会"],"g":[["1","59分11秒","江崎 佑輝(3年)","ららら","第1回"],["2","1時間00分40秒","高田 尚(4年)","ららら","第1回"]],"k":[0,1]},{"n":"7区","m":["順位","タイム","選手","チーム","大会"],"g":[["1","1時間07分40秒","藤川 洋二(2年)","ららら","第1回"],["2","1時間08分05秒","堀之内 修吾(4年)","ららら","第1回"]],"k":[0,1]},{"n":"8区","m":["順位","タイム","選手","チーム","大会"],"g":[["1","1時間05分15秒","堀之内 修吾(3年)","ららら","第1回"],["2","1時間06分04秒","武田 治郎(3年)","ららら","第1回"]],"k":[0,1]},{"n":"9区","m":["順位","タイム","選手","チーム","大会"],"g":[["1","1時間10分34秒","江崎 佑輝(2年)","ららら","第1回"],["2","1時間12分10秒","園田 寛治(2年)","ららら","第1回"]],"k":[0,1]},{"n":"10区","m":["順位","タイム","選手","チーム","大会"],"g":[["1","1時間10分39秒","武田 治郎(2年)","ららら","第1回"],["2","1時間11分22秒","河野 航太郎(3年)","ららら","第1回"]],"k":[0,1]},{"n":"記録に入っている大会","m":["回","大会名"],"g":[["第1回","試し 2026年12月5日 公式"]],"k":[0]}],"moji":"EKK1-eNqNkt1uEkEcxV9lMtdzMZ-7M7zKzl6AyE0vqqmaNE2T-oGW1FA1Nahtgxe0UbRKgVppqTxMd4blLcx-QIlDsiabfya7v3Ny9vxnCz6AJbil4RMNSwRpuLaRHHBy2tSwFFDCMEaUkWQSnkys0invZsZkXzOSYYxDpOF6be77MD88Kie2gSDEp0LJ5FX89fT2aQtQTD0zGhJqj3aFbZ0AU_9uxvsahonTxnqq45gShjS8fdbIHg0RDlHAMZe-8z6N8DgVUkwoXSGkmPp8pbA2F2KFVwtXJEmEa5kwYJ74F9BwNjixF5dg9vHGfhlpiHhqxnxOHNT09mevmsA0Lux5L0dDFAScKOrAcatjLo-BHe5FV681RCyrhTLhoNHV-7jVAdPDYYbOfZnEsjBE5sukcNHo95lptoH9NTajgYaILHydhjW07YkZNoGpN6YH7SVfJQvRRQ-CKzfvpBUPdoB50Y3Hx3c9CMkK0UUPQrjLsOftJER083bZl3kcuyv-9mF60AOm92k5LPZw4dJofpeluzTzeSca7ZmXdRBNfpg3f5bzKvJffB5ZeSu2cXaaRLb969nzZo6mqSnjhVXkqRlzf9AcvUur-Hlo-9c5mvuqwhC5L5Xubbf9QXIr492u6XSXIofbEMF7sAR9RquewlVOKatUPVK5X65JQf1atexXiKrB7b9xEgy7"},"live":{"moji":"【オープン大会：試し 2026年12月5日 公式】\nEKO1-eNodx0muokAAANC7uO5KZCiGv0NlHkplZkMAmUFAQKA6ffdO_uYl7-_pe_oh_pzaX6vTD0mR5PnPKft9fvo5ibpIgNwapVYk1JYSsz2Oi5hFUKIqcReRVNGZig8112SD55-CfU6k2yUWy3C5XDTTdi6ww0lvHgGFYK8t3_AM2d6YIPII-em6ZlvZtn2pmRggnxZWH2N8Lpv9emdZBYNiA4_-qV9DoAk-TrK4P4shSUjU7UOj72UWZjhGfSdX5jGcuy6_6k3pDAuziiJSY9dq34dSDRtAjHqd5gRdfc5l6K_nmJoGO-p1t-NhUbVFfqs7cxsrHLuvNu2M66Ra7C2wlHrr3hbfWeHINOoWkzAYC1HxpE61j0eeEv1dkjzYSrwgFVO6UWXUB9isVqzufTmsWgp3OdiN-QUOE5Tpcyi0-vPRh6VpqtYX9WHFjL6-vrnz3Sx3lL8raxne8E4ffEt8zrcatVSEJC-ys_zlBo6a6NzSIaklCWrDhIbTlYVxW4V0L9-b97Yn72fSkbmTyPTHKPJmykQdThiQKop8e-ypl8nB0XfrG3IY_d7OouCQMvCMBK3LI_f2hH8q85XQ_QSHWBNrtin6rtu5Ea56aq4cLQXC0vP4xqKJOfbkURMvEBf6QTJhEuesGfm1-tHLlavRaGZYh1AvOlj7IJu4wy7LjZUWOXkoYibke6j1G72Ol_xS00dnBl6g5UZbgf7g84TrNzV6dOHRqUOCH8C2ClG51Om4Pd0zao2bGDogAGUzBTvxUJOZpfhUEax3xWjrcf-imdpn2M-57-HnHiGnS9krB5Q4ePOEhfM5YOmzxpFA0mDPKt-VRMZSA_9-H5QwymQknP79B6gYCys\nEKO1-eNodx8euolAAANB_cT0k4KW-HUgVQTrIhlCly5V2YTL_PsnbnOT8vWyXH-LPpfu1vvxcwfWK_7nkvy8vPxdJlwisNCe58zmtA9ILgaQCyUqPlvaUbDZQA7Iptpsr7N198Fim1hwcapvmLTqy8WZsHurVY4vm6tyCoaP6RwyWIqRpqs2SSHc1vSKczt5P8OQIEsoaSBdbesSyyCYIqwTOGg-ZdgZju3eevtmMORboKJ0w6KsXt_d8nbutl6T0Jt7BSdeeHytGMyWW5N818FKVcZbyve_P146txIKZ8-gzUidBqlrFxArfX4licjiqfN8tvMc-zTjmSzp_cEX4gPxWV7o64XzWC3FwHHYLhMEmulI585gXPn6rgTMKQ3HV5c8c3DIvOBvLXFe0t7J8F91zT9PEGEumAB9B0z8rz8Wboqzk2L3sm4_aRU7mHf86jRNBwx2P2kIYOJbdOYdccWINVlWE2YpB9OvCzbeaxJW7TSpSVmytAlPnKfhkm4-mxVK98LYPv_dsXWnN_pPfBEWcPCiRTa2fE3cYc1sY0BpO84wgeRzjKNdeaRyY-42SfM5fNLO1dr6aA02G0CWZwcPpuYZD53Q6swVy3KYRYGRaSEw7OrFkaqnOQrVjoOYw1DIEC2SnbEWWr41Mleb8CI4VLbqvP7xugyyyqetE-lPW5tJDT9KUoBDJkVMIM5VMo4RiWt6qN26oTCUAKjedmnqtk0g07u-FagR6ILF80JDNN1CLs89JRd-jwsWCTRXc-7wXlSI0icl6JzcH6mapy4JR7-Goy73FJJa7UkVF7DUydTR_5XD2BtdHy9bXDlbBKlncgtte5dZZlWhr5vvy7z9gVwze","made":"ゴール","zenbu":true}}</script>
+<script>
+(function () {
+  "use strict";
+  var $ = function (id) { return document.getElementById(id); };
+  // JavaScript が動かないときの案内(動いたら、すぐ消す)
+  var jsNashi = $("js-nashi");
+  if (jsNashi && jsNashi.parentNode) jsNashi.parentNode.removeChild(jsNashi);
+  var d = {};
+  try { d = JSON.parse($("data").textContent) || {}; } catch (e) { d = {}; }
+
+  function el(tag, cls, text) {
+    var x = document.createElement(tag);
+    if (cls) x.className = cls;
+    if (text != null) x.textContent = text;
+    return x;
+  }
+
+  // 大会の名前と更新の時刻
+  var mei = String(d.mei || "交流戦");
+  document.title = mei + "｜箱庭小駅伝SS 交流戦";
+  $("mei").textContent = mei;
+  $("hi").textContent = (d.kousin ? d.kousin + " 更新" : "") + (d.dan ? "　" + d.dan : "");
+
+  // オープン大会の結果のページ(3.2.2。アプリのオープン大会のレースの画面から書き出す。最終結果だけ)
+  var oopun = d.oopun || null;
+  if (oopun) {
+    document.title = mei + "｜箱庭小駅伝SS オープン大会";
+    $("logo").textContent = "箱庭小駅伝SS オープン大会";
+    $("footer-p").textContent = "このページは、箱庭小駅伝SSのアプリのオープン大会で書き出したものです。#箱庭小駅伝SS";
+    $("ymoji-w").hidden = true;
+    $("sk-p").textContent = "この大会の設定で、乱数や調子を入れずに走ったときのタイムです(参考。自己ベストではありません)。登り・下り・クロカン・ロードは10kmです。";
+    $("kr-tsugi").textContent = "次の回のまとめた文に、この文字列を1行入れると、記録を引き継げます。";
+    // レースの番号(書き出したアプリで出た4けた。参加者が自分のアプリの番号と見比べる)
+    if (/^[0-9]{4}$/.test(String(oopun.ban || ""))) {
+      $("raceban").textContent = "レースの番号　" + oopun.ban;
+      $("raceban").hidden = false;
+      $("raceban-s").hidden = false;
+    }
+  }
+
+  // コピー(クリップボードの機能が使えないときは、見えない枠を使う)
+  function wakuDeCopy(text) {
+    var t = document.createElement("textarea");
+    t.value = text;
+    t.setAttribute("readonly", "");
+    t.style.position = "fixed";
+    t.style.top = "0";
+    t.style.left = "0";
+    t.style.opacity = "0";
+    document.body.appendChild(t);
+    t.focus();
+    t.select();
+    t.setSelectionRange(0, text.length);
+    var ok = false;
+    try { ok = document.execCommand("copy"); } catch (e) { ok = false; }
+    document.body.removeChild(t);
+    return ok;
+  }
+  function copy(text, ok, ng) {
+    if (navigator.clipboard && window.isSecureContext) {
+      navigator.clipboard.writeText(text).then(ok, function () {
+        if (wakuDeCopy(text)) { ok(); } else { ng(); }
+      });
+    } else if (wakuDeCopy(text)) {
+      ok();
+    } else {
+      ng();
+    }
+  }
+  function shirase(p, bun, ok) {
+    p.textContent = bun;
+    p.className = "shirase " + (ok ? "ok" : "ng");
+  }
+
+  // 段階(新しい順。いちばん新しい段階だけ開く。最終結果は、生中継を観る人のために畳む)
+  function gyou(g) {
+    var b = String(g.b || "");
+    var cls = "g s" + (g.s == null ? 1 : g.s);
+    if (b.charAt(0) === "■") cls += " mi";
+    var x = el("div", cls);
+    var p = b.split("※変更");
+    for (var i = 0; i < p.length; i++) {
+      if (i > 0) x.appendChild(el("span", "henkou", "※変更"));
+      if (p[i]) x.appendChild(document.createTextNode(p[i]));
+    }
+    if (typeof g.t === "number") x.setAttribute("data-t", String(g.t));
+    return x;
+  }
+  // チームごとに畳む(3.1.1)。h.o から先のまとまりは、チームの見出しの行(s が0でチームの番号のある行)を押すと開く
+  var tatamiList = [];
+  function happyou(h, dai) {
+    var w = el("div", "happyou");
+    if (h.d && dai) w.appendChild(el("h3", null, h.d));
+    (h.a || []).forEach(function (a) { w.appendChild(el("p", "atama", a)); });
+    var o = typeof h.o === "number" ? h.o : -1;
+    var tatami = [];
+    (h.m || []).forEach(function (m, mi) {
+      var mm = el("div", "matomari");
+      var mid = -1;
+      if (o >= 0 && mi >= o) {
+        for (var gi = 0; gi < m.length; gi++) {
+          if ((m[gi].s === 0) && typeof m[gi].t === "number") { mid = gi; break; }
+        }
+      }
+      if (mid < 0) {
+        m.forEach(function (g) { mm.appendChild(gyou(g)); });
+      } else {
+        for (var g0 = 0; g0 < mid; g0++) mm.appendChild(gyou(m[g0]));
+        var det = el("details", "tatami");
+        det.setAttribute("data-t", String(m[mid].t));
+        var sm = el("summary");
+        sm.appendChild(gyou(m[mid]));
+        det.appendChild(sm);
+        for (var g1 = mid + 1; g1 < m.length; g1++) det.appendChild(gyou(m[g1]));
+        mm.appendChild(det);
+        tatami.push(det);
+      }
+      w.appendChild(mm);
+    });
+    if (tatami.length) {
+      var bw = el("div", "tatami-botan");
+      var ak = el("button", "botan2", "全部開く");
+      ak.type = "button";
+      ak.addEventListener("click", function () { tatami.forEach(function (x) { x.open = true; }); });
+      var sh = el("button", "botan2", "全部閉じる");
+      sh.type = "button";
+      sh.addEventListener("click", function () { tatami.forEach(function (x) { x.open = false; }); });
+      bw.appendChild(ak);
+      bw.appendChild(sh);
+      // 畳んだまとまりのすぐ上(当日変更は「■当日変更のあとのオーダー」の下)
+      tatami[0].parentNode.insertBefore(bw, tatami[0]);
+      tatamiList = tatamiList.concat(tatami);
+    }
+    return w;
+  }
+  // 選んだチームの畳んだまとまりを開く
+  function tatamiHiraku(v) {
+    if (v === "") return;
+    tatamiList.forEach(function (x) { if (x.getAttribute("data-t") === v) x.open = true; });
+  }
+  // 記事(3.1.0。段階の中の、発表の前)
+  function kijiHyou(h) {
+    var w = el("div", "kiji-hw");
+    var tb = el("table", "kiji-h");
+    if (h.t) tb.appendChild(el("caption", null, String(h.t)));
+    var thead = el("thead");
+    var tr = el("tr");
+    (h.r || []).forEach(function (r) { tr.appendChild(el("th", null, String(r))); });
+    thead.appendChild(tr);
+    tb.appendChild(thead);
+    var body = el("tbody");
+    (h.g || []).forEach(function (g) {
+      var r = el("tr");
+      g.forEach(function (x) { r.appendChild(el("td", null, String(x))); });
+      body.appendChild(r);
+    });
+    tb.appendChild(body);
+    w.appendChild(tb);
+    return w;
+  }
+  function kiji(x) {
+    var a = el("article", "kiji");
+    a.appendChild(el("p", "kiji-site", String(x.s || "") + "｜" + String(x.c || "")));
+    a.appendChild(el("h3", "kiji-m", String(x.m || "")));
+    a.appendChild(el("p", "kiji-d", String(x.d || "") + "　" + String(x.w || "")));
+    if (x.l) a.appendChild(el("p", "kiji-l", String(x.l)));
+    (x.b || []).forEach(function (b) {
+      if (b.t === "k") {
+        a.appendChild(el("h4", "kiji-k", "◆" + String(b.x || "")));
+      } else if (b.t === "c") {
+        a.appendChild(el("p", "kiji-c", String(b.x || "")));
+      } else if (b.t === "h") {
+        if (b.h) a.appendChild(kijiHyou(b.h));
+      } else {
+        a.appendChild(el("p", null, String(b.x || "")));
+      }
+    });
+    (x.h || []).forEach(function (h) { a.appendChild(kijiHyou(h)); });
+    return a;
+  }
+
+  // コース紹介(3.1.1。いちばん上の閉じた欄。グラフと詳細数値。途中の段階では次の区間に札。アプリのコース紹介と同じ形)
+  var cs = d.cs || null;
+  if (cs && (cs.k || []).length) {
+    $("cs-sec").hidden = false;
+    $("cs-sum").textContent = "コース紹介(全" + cs.k.length + "区間・" + String(cs.goukei || "") + ")";
+    var csZu = true;
+    var csKeta = function (v, k) { return Number(v || 0).toFixed(k); };
+    var csFutosa = function (k) { return Math.max(2, Math.min(18, Math.sqrt(k / 0.1) * 18)); };
+    var csKaku = function () {
+      $("cs-m-zu").setAttribute("aria-pressed", csZu ? "true" : "false");
+      $("cs-m-suu").setAttribute("aria-pressed", csZu ? "false" : "true");
+      $("cs-kaisetsu").hidden = !csZu;
+      var list = $("cs-list");
+      while (list.firstChild) list.removeChild(list.firstChild);
+      cs.k.forEach(function (c, kk) {
+        var nw = Number(c[1]) || 0, nk = Number(c[2]) || 0, kw = Number(c[3]) || 0, kd = Number(c[4]) || 0, ud = Number(c[5]) || 0;
+        var w = el("div", "cs-k");
+        var mi = el("div", "cs-mi", (kk + 1) + "区　" + String(c[0] || ""));
+        if (kk === cs.tsugi) mi.appendChild(el("span", "cs-tsugi", "次の区間"));
+        w.appendChild(mi);
+        if (csZu) {
+          // 帯の長さは距離の割合、太さは勾配(最大10%で18px。アプリと同じ)
+          var bar = el("div", "cs-bar");
+          var obi = function (cls, wari, h) {
+            if (!(wari > 0)) return;
+            var x = el("div", cls);
+            x.style.flex = String(Math.floor(wari * 100)) + " 1 0";
+            x.style.height = h + "px";
+            bar.appendChild(x);
+          };
+          obi("cs-up", nw, csFutosa(nk));
+          obi("cs-hei", Math.max(0, Math.min(1, 1 - nw - kw)), 2);
+          obi("cs-down", kw, csFutosa(kd));
+          w.appendChild(bar);
+          var sh = el("div", "cs-shisuu");
+          sh.appendChild(el("span", "cs-u", "登り指: " + Math.round(nw * nk * 10000)));
+          sh.appendChild(el("span", null, "UD: " + ud + "回"));
+          sh.appendChild(el("span", "cs-d", "下り指: " + Math.round(kw * kd * 10000)));
+          w.appendChild(sh);
+        } else {
+          var su = el("div", "cs-suu");
+          su.appendChild(el("p", "cs-u", "登り割合 " + csKeta(nw * 100, 1) + "%"));
+          su.appendChild(el("p", "cs-u", "登り勾配 " + csKeta(nk, 3)));
+          su.appendChild(el("p", "cs-d", "下り割合 " + csKeta(kw * 100, 1) + "%"));
+          su.appendChild(el("p", "cs-d", "下り勾配 " + csKeta(kd, 3)));
+          su.appendChild(el("p", null, "アップダウン " + ud + " 回"));
+          w.appendChild(su);
+        }
+        list.appendChild(w);
+      });
+    };
+    $("cs-m-zu").addEventListener("click", function () { csZu = true; csKaku(); });
+    $("cs-m-suu").addEventListener("click", function () { csZu = false; csKaku(); });
+    $("cs-copy").addEventListener("click", function () {
+      copy(String(cs.moji || ""), function () {
+        shirase($("cs-shirase"), "コースの文をコピーしました。", true);
+      }, function () {
+        shirase($("cs-shirase"), "自動でコピーできませんでした。", false);
+      });
+    });
+    csKaku();
+  }
+
+  // 区間の終わりから先の段階は、生中継を観る人のために、いつも全部閉じる(結果のない段階だけのときは、いちばん新しい段階を開く)
+  var dk = d.dankai || [];
+  var live = d.live || null;
+  var box = $("dankai");
+  if (live && dk.length) {
+    box.appendChild(el("p", "sub", "生中継を観る前に結果を知りたくない人は、下の段階を開かないでください。"));
+  }
+  for (var i = dk.length - 1; i >= 0; i--) {
+    var sec = el("section", "dankai");
+    var det = el("details");
+    if (i === dk.length - 1 && !live) det.open = true;
+    var sum = el("summary", null, String(dk[i].n || ""));
+    if (i === dk.length - 1) sum.appendChild(el("span", "saishin", "最新"));
+    det.appendChild(sum);
+    (dk[i].k || []).forEach(function (x) { det.appendChild(kiji(x)); });
+    // 発表が1つだけの段階は、題が段階の名前と重なるので出さない
+    var hs = dk[i].h || [];
+    hs.forEach(function (h) { det.appendChild(happyou(h, hs.length > 1)); });
+    sec.appendChild(det);
+    box.appendChild(sec);
+  }
+
+  // チームを選ぶ(見る人の端末のブラウザに覚える)
+  var teams = d.teams || [];
+  var KAGI = "hakoniwaSS_kouryuu_team";
+  function oboeYomu() { try { return localStorage.getItem(KAGI) || ""; } catch (e) { return ""; } }
+  function oboeKaku(v) { try { if (v) { localStorage.setItem(KAGI, v); } else { localStorage.removeItem(KAGI); } } catch (e) { } }
+  if (teams.length) {
+    $("team-sec").hidden = false;
+    var sel = $("team");
+    sel.appendChild(new Option("(選ばない)", ""));
+    teams.forEach(function (t, j) { sel.appendChild(new Option(String(t), String(j))); });
+    var nuru = function () {
+      var v = sel.value;
+      var gs = document.querySelectorAll(".g[data-t]");
+      for (var j = 0; j < gs.length; j++) {
+        gs[j].classList.toggle("erabi", v !== "" && gs[j].getAttribute("data-t") === v);
+      }
+    };
+    var mae = teams.indexOf(oboeYomu());
+    if (mae >= 0) sel.value = String(mae);
+    sel.addEventListener("change", function () {
+      oboeKaku(sel.value === "" ? "" : String(teams[Number(sel.value)]));
+      nuru();
+      tatamiHiraku(sel.value);
+    });
+    nuru();
+    tatamiHiraku(sel.value);
+  }
+
+
+  // エントリー選手の参考タイム(3.1.0。チーム・区間・全体。チームはページの「チームを選ぶ」と同じ選択)
+  var sk = d.sankou || null;
+  if (sk && (sk.teams || []).length && teams.length) {
+    $("sankou-sec").hidden = false;
+    var MIDASHI = ["5000", "1万", "ハーフ", "登り", "下り", "クロカン", "ロード"];
+    var SHUMEI = ["5000m", "1万m", "ハーフ", "登り10km", "下り10km", "クロカン10km", "ロード10km"];
+    var skTeams = sk.teams || [];
+    var skKukan = sk.kukan || [];
+    var msel = $("team");
+    var skSel = $("sk-sel");
+    var mode = "team";
+    var narabe = -1;
+    // 見る人が並べ方を選んだか(選んだら、区間やチームを変えてもその並べ方のまま。モードを変えると初めに戻す)
+    var naraErabi = false;
+    var skNara = $("sk-nara");
+    var zentaiShu = 1;
+    var zenin = false;
+    $("sk-jun").textContent = String(sk.jun || "");
+
+    var tm = function (v) {
+      if (!v) return "---";
+      var f = Math.floor(v / 60);
+      var b = v % 60;
+      return f + "'" + (b < 10 ? "0" : "") + b + '"';
+    };
+    var erabiTeam = function () { return msel.value === "" ? -1 : Number(msel.value); };
+    // 表の選手の、種目[i]の順位(1から。同じ秒は同じ順位。タイムがなければ0)
+    var juni = function (rows, i) {
+      return rows.map(function (r) {
+        var v = r.t[i] || 0;
+        if (!v) return 0;
+        var n = 1;
+        rows.forEach(function (q) { if (q.t[i] && q.t[i] < v) n++; });
+        return n;
+      });
+    };
+    // 名前のマス(1行目は名前と「※変更」、2行目は[sub](区間・学年・チームなど)。[kotei] なら左に固定する列)
+    var meiMasu = function (r, sub, erabi, kotei) {
+      var td = el("td", (kotei ? "nm" : "nm2") + (erabi ? " erabi" : ""));
+      var m = el("div", "sk-mei", String(r.n || ""));
+      if (r.h) m.appendChild(el("span", "henkou", "※変更"));
+      td.appendChild(m);
+      td.appendChild(el("div", "sk-sub", sub));
+      return td;
+    };
+    var yokoMiru = function () {
+      var w = $("sk-waku");
+      $("sk-yoko").hidden = !(w.clientWidth > 0 && w.scrollWidth > w.clientWidth + 1);
+    };
+
+    // チームと区間の表(見出しの種目を押すと、その種目の速い順。「選手」で区間順・エントリー順。並べ方の選択と連動)
+    var hyou = function (rows, teamMo) {
+      var tb = $("sk-hyou");
+      tb.textContent = "";
+      var head = el("tr");
+      var th0 = el("th", "nm" + (narabe < 0 ? " nara" : ""));
+      var b0 = el("button", null, "選手");
+      b0.type = "button";
+      b0.addEventListener("click", function () { narabe = -1; naraErabi = true; egaku(); });
+      th0.appendChild(b0);
+      head.appendChild(th0);
+      MIDASHI.forEach(function (mm, i) {
+        var th = el("th", narabe === i ? "nara" : null);
+        var b = el("button", null, mm + (narabe === i ? "▲" : ""));
+        b.type = "button";
+        b.setAttribute("aria-label", SHUMEI[i] + "の速い順に並べる");
+        b.addEventListener("click", function () { narabe = i; naraErabi = true; egaku(); });
+        th.appendChild(b);
+        head.appendChild(th);
+      });
+      var thead = el("thead");
+      thead.appendChild(head);
+      tb.appendChild(thead);
+      var jun = [];
+      for (var i = 0; i < 7; i++) jun.push(juni(rows, i));
+      var idx = rows.map(function (r, j) { return j; });
+      if (narabe >= 0) {
+        idx.sort(function (a, b) {
+          var va = rows[a].t[narabe] || 1e9;
+          var vb = rows[b].t[narabe] || 1e9;
+          return va !== vb ? va - vb : a - b;
+        });
+      }
+      var body = el("tbody");
+      var et = erabiTeam();
+      idx.forEach(function (j) {
+        var r = rows[j];
+        var tr = el("tr");
+        // チームの表は「1区・3年」、区間の表は「3年・チーム」(区間はみな同じなので出さない)
+        var sub = teamMo ? String(r.k || "") + "・" + String(r.g || "") : String(r.g || "") + "・" + String(teams[r.team] || "");
+        tr.appendChild(meiMasu(r, sub, !teamMo && r.team === et, true));
+        for (var i = 0; i < 7; i++) {
+          var jj = jun[i][j];
+          var td = el("td", r.t[i] ? "ta" + (jj >= 1 && jj <= 3 ? " r" + jj : "") : "nashi", tm(r.t[i]));
+          if (r.t[i] && jj >= 1) td.appendChild(el("span", "sk-j", jj + "位"));
+          tr.appendChild(td);
+        }
+        body.appendChild(tr);
+      });
+      tb.appendChild(body);
+    };
+
+    // 全体(種目を選んで、全チームの選手を速い順に。上位30人と選んだチームの選手)
+    var zentai = function () {
+      var tb = $("sk-hyou");
+      tb.textContent = "";
+      var i = zentaiShu;
+      var all = [];
+      skTeams.forEach(function (t, ti) {
+        (t.s || []).forEach(function (r, j) {
+          if (r.t[i]) all.push({ r: r, team: ti, j: j });
+        });
+      });
+      all.sort(function (a, b) {
+        return a.r.t[i] !== b.r.t[i] ? a.r.t[i] - b.r.t[i] : (a.team !== b.team ? a.team - b.team : a.j - b.j);
+      });
+      var head = el("tr");
+      head.appendChild(el("th", null, "順位"));
+      head.appendChild(el("th", "nm2", "選手"));
+      head.appendChild(el("th", null, SHUMEI[i]));
+      var thead = el("thead");
+      thead.appendChild(head);
+      tb.appendChild(thead);
+      var body = el("tbody");
+      var et = erabiTeam();
+      var JOUI = 30;
+      var kakushi = 0;
+      var mae = -1;
+      all.forEach(function (x, n) {
+        var jn = 1;
+        if (n > 0 && all[n - 1].r.t[i] === x.r.t[i]) jn = mae; else jn = n + 1;
+        mae = jn;
+        var dasu = zenin || n < JOUI || x.team === et;
+        if (!dasu) { kakushi++; return; }
+        if (!zenin && n >= JOUI && body.lastChild && body.lastChild.getAttribute("data-n") !== String(n - 1)) {
+          var kg = el("tr", "kugiri");
+          var kt = el("td", null, "…");
+          kt.colSpan = 3;
+          kg.appendChild(kt);
+          body.appendChild(kg);
+        }
+        var tr = el("tr");
+        tr.setAttribute("data-n", String(n));
+        tr.appendChild(el("td", null, jn + "位"));
+        tr.appendChild(meiMasu(x.r, String(x.r.k || "") + "・" + String(x.r.g || "") + "・" + String(teams[x.team] || ""), x.team === et, false));
+        tr.appendChild(el("td", "ta" + (jn <= 3 ? " r" + jn : ""), tm(x.r.t[i])));
+        body.appendChild(tr);
+      });
+      tb.appendChild(body);
+      $("sk-zenin").hidden = kakushi === 0;
+      $("sk-zenin").textContent = "全員を出す(ほかに" + kakushi + "人)";
+    };
+
+    // 並べ方の選択(チームの表は「区間順」、区間の表は「エントリー順」と、種目の速い順。全体の表では出さない)
+    var naraTsukuru = function () {
+      skNara.textContent = "";
+      skNara.hidden = mode === "zentai";
+      $("sk-sel").parentNode.className = "sk-erabu " + mode;
+      if (mode === "zentai") return;
+      skNara.appendChild(new Option(mode === "team" ? "区間順(補欠はあと)" : "エントリー順", "-1"));
+      SHUMEI.forEach(function (m, j) {
+        skNara.appendChild(new Option(m.replace("10km", "") + "の速い順", String(j)));
+      });
+    };
+    var selTsukuru = function () {
+      naraTsukuru();
+      skSel.textContent = "";
+      if (mode === "team") {
+        teams.forEach(function (t, j) { skSel.appendChild(new Option(String(t), String(j))); });
+        skSel.value = String(Math.max(0, erabiTeam()));
+      } else if (mode === "kukan") {
+        skKukan.forEach(function (k, j) { skSel.appendChild(new Option((j + 1) + "区", String(j))); });
+        skSel.value = "0";
+      } else {
+        SHUMEI.forEach(function (m, j) { skSel.appendChild(new Option(m, String(j))); });
+        skSel.value = String(zentaiShu);
+      }
+    };
+    var egaku = function () {
+      $("sk-zenin").hidden = true;
+      if (mode !== "zentai") skNara.value = String(narabe);
+      if (mode === "team") {
+        var ti = Number(skSel.value) || 0;
+        var rows = ((skTeams[ti] || {}).s || []).map(function (r) { return { n: r.n, g: r.g, k: r.k, h: r.h, t: r.t || [], team: ti }; });
+        $("sk-setsumei").textContent = "名前の下は区間(「補」は補欠)と学年です。並べ方は、上の選択か表の見出しで変えられます(見出しの種目でその種目の速い順、「選手」で区間順)。";
+        hyou(rows, true);
+      } else if (mode === "kukan") {
+        var kk = Number(skSel.value) || 0;
+        var ku = skKukan[kk] || {};
+        var rows2 = [];
+        skTeams.forEach(function (t, ti) {
+          var r = (t.s || [])[kk];
+          if (r) rows2.push({ n: r.n, g: r.g, k: r.k, h: r.h, t: r.t || [], team: ti });
+        });
+        $("sk-setsumei").textContent = String(ku.c || "") + (ku.m ? "\n復路の当日変更は、まだ入っていません。" : "") +
+          "\n初めは、生中継のテロップと同じ種目の速い順です(見出しの▲)。並べ方を選ぶと、区間を変えてもそのままです(表の見出しでも変えられ、「選手」でエントリー順)。";
+        hyou(rows2, false);
+      } else {
+        $("sk-setsumei").textContent = "全チームの選手(補欠も)を速い順に並べます。名前の下は区間(「補」は補欠)・学年・チームです。";
+        zentai();
+      }
+      yokoMiru();
+    };
+    var modeKae = function (m) {
+      mode = m;
+      ["team", "kukan", "zentai"].forEach(function (x) { $("sk-m-" + x).setAttribute("aria-pressed", x === m ? "true" : "false"); });
+      zenin = false;
+      naraErabi = false;
+      selTsukuru();
+      narabe = m === "kukan" ? Number((skKukan[0] || {}).d || 0) : -1;
+      egaku();
+    };
+    $("sk-m-team").addEventListener("click", function () { modeKae("team"); });
+    $("sk-m-kukan").addEventListener("click", function () { modeKae("kukan"); });
+    $("sk-m-zentai").addEventListener("click", function () { modeKae("zentai"); });
+    skSel.addEventListener("change", function () {
+      if (mode === "team") {
+        // ページの「チームを選ぶ」も変える(色付けと覚え書きは、そちらの処理で)
+        msel.value = skSel.value;
+        msel.dispatchEvent(new Event("change"));
+        return;
+      }
+      if (mode === "kukan" && !naraErabi) narabe = Number((skKukan[Number(skSel.value) || 0] || {}).d || 0);
+      if (mode === "zentai") { zentaiShu = Number(skSel.value) || 0; zenin = false; }
+      egaku();
+    });
+    msel.addEventListener("change", function () {
+      if (mode === "team" && msel.value !== "") skSel.value = msel.value;
+      egaku();
+    });
+    skNara.addEventListener("change", function () {
+      narabe = Number(skNara.value);
+      naraErabi = true;
+      egaku();
+    });
+    $("sk-zenin").addEventListener("click", function () { zenin = true; egaku(); });
+    $("sankou-d").addEventListener("toggle", yokoMiru);
+    window.addEventListener("resize", yokoMiru);
+    modeKae("team");
+  }
+
+  // レース分析チャート(3.1.1。いちばん新しい段階の区間まで。タイム差推移と順位推移。線は4チームまで。図はページの中で SVG に描く)
+  var bs = d.bunseki || null;
+  if (bs && (bs.t || []).length && teams.length) {
+    $("bunseki-sec").hidden = false;
+    $("bunseki-sum").textContent = "レース分析チャート(" + String(bs.made || "") + "まで)";
+    var bsT = bs.t;
+    var bsKs = Math.max(1, Number(bs.ks) || 1);
+    var bsJuni = false;
+    // 基準(0〜: その順位のライン。-1: 全チームの平均)
+    var bsKijun = 0;
+    // 基準をチームで選ぶか(3.1.1)と、基準のチーム(区間の終わりの順の番号。-1: 全チームの平均。初めは選んだチーム)
+    var bsTeamKijun = false;
+    var bsKijunTeam = 0;
+    var bsTeam = $("team");
+    var bsMei = function (x) { return String(teams[bsT[x].i] || ""); };
+    // ページの「チームを選ぶ」で選んだチームの、区間の終わりの順の番号(-1はなし)
+    var bsJibun = function () {
+      if (bsTeam.value === "") return -1;
+      var v = Number(bsTeam.value);
+      for (var x = 0; x < bsT.length; x++) { if (Number(bsT[x].i) === v) return x; }
+      return -1;
+    };
+    // 初めの4本(選んだチーム・上位・その前後。アプリと同じ)
+    var bsHajime = function () {
+      var l = [];
+      var j = bsJibun();
+      if (j >= 0) l.push(j);
+      (j >= 0 ? [0, 1, j - 1, j + 1, 2, 3] : [0, 1, 2, 3]).forEach(function (x) {
+        if (l.length < 4 && x >= 0 && x < bsT.length && l.indexOf(x) < 0) l.push(x);
+      });
+      while (l.length < 4) l.push(-1);
+      return l;
+    };
+    var kSel = $("bs-kijun");
+    var shuSel = $("bs-kijun-shu");
+    shuSel.appendChild(new Option("順位", "0"));
+    shuSel.appendChild(new Option("チーム", "1"));
+    shuSel.value = "0";
+    // 基準の中身の選択肢(順位ならトップ・○位ライン、チームならチーム。どちらも先頭は全チームの平均)
+    var bsKijunOpt = function () {
+      while (kSel.firstChild) kSel.removeChild(kSel.firstChild);
+      kSel.appendChild(new Option("全チームの平均", "-1"));
+      for (var bx = 0; bx < bsT.length; bx++) {
+        kSel.appendChild(new Option(bsTeamKijun ? bsMei(bx) : (bx === 0 ? "トップ" : (bx + 1) + "位ライン"), String(bx)));
+      }
+      kSel.value = String(bsTeamKijun ? bsKijunTeam : bsKijun);
+    };
+    var bsSels = [];
+    for (var be = 0; be < 4; be++) {
+      var bw = el("div", "bs-e");
+      bw.appendChild(el("span", "bs-iro bs-c" + be));
+      var bsel = document.createElement("select");
+      bsel.setAttribute("aria-label", (be + 1) + "本目の線のチーム");
+      if (be !== 0) bsel.appendChild(new Option("(選ばない)", "-1"));
+      for (var bx2 = 0; bx2 < bsT.length; bx2++) bsel.appendChild(new Option(bsMei(bx2), String(bx2)));
+      bw.appendChild(bsel);
+      $("bs-erabu").appendChild(bw);
+      bsSels.push(bsel);
+    }
+    var bsSettei = function () {
+      var h = bsHajime();
+      for (var e = 0; e < 4; e++) bsSels[e].value = String(h[e]);
+      var j = bsJibun();
+      bsKijunTeam = j >= 0 ? j : 0;
+      bsKijunOpt();
+    };
+    // 区間 k の終わりの基準のタイム(基準のチームがまだ走っていない区間は null)
+    var bsKijunTime = function (k) {
+      if (bsTeamKijun && bsKijunTeam >= 0) {
+        var rt = (bsT[bsKijunTeam] || {}).r || [];
+        return k < rt.length ? Number(rt[k]) : null;
+      }
+      var l = [];
+      for (var x = 0; x < bsT.length; x++) {
+        var r = bsT[x].r || [];
+        if (k < r.length) l.push(Number(r[k]));
+      }
+      if (!l.length) return 0;
+      if (bsKijun < 0 || bsTeamKijun) {
+        var g = 0;
+        l.forEach(function (v) { g += v; });
+        return g / l.length;
+      }
+      l.sort(function (a, b) { return a - b; });
+      return l[Math.min(bsKijun, l.length - 1)];
+    };
+    var bsSaMoji = function (sa) {
+      var s = Math.round(Math.abs(sa));
+      var f = sa > 0.5 ? "+" : (sa < -0.5 ? "-" : "");
+      if (s >= 60) return f + Math.floor(s / 60) + "分" + (s % 60 < 10 ? "0" : "") + (s % 60) + "秒";
+      return f + s + "秒";
+    };
+    var SVGNS = "http://www.w3.org/2000/svg";
+    var sv = function (tag, at, tx) {
+      var n = document.createElementNS(SVGNS, tag);
+      for (var a in at) n.setAttribute(a, String(at[a]));
+      if (tx != null) n.textContent = tx;
+      return n;
+    };
+    var bsEgaku = function () {
+      $("bs-kijun-w").hidden = bsJuni;
+      $("bs-m-sa").setAttribute("aria-pressed", bsJuni ? "false" : "true");
+      $("bs-m-juni").setAttribute("aria-pressed", bsJuni ? "true" : "false");
+      $("bs-shirase").textContent = "";
+      var W = 360, H = 280, L = 46, R = 20, T = 12, B = 28;
+      var pw = W - L - R, ph = H - T - B;
+      var maxX = bsKs <= 1 ? 1 : bsKs - 1;
+      var px = function (k) { return L + pw * k / maxX; };
+      var sen = [];
+      var minY = 0, maxY = 0;
+      for (var e = 0; e < 4; e++) {
+        var x = Number(bsSels[e].value);
+        if (!(x >= 0 && x < bsT.length)) continue;
+        var t = bsT[x];
+        var pts = [];
+        for (var k = 0; k < bsKs && k < (t.r || []).length; k++) {
+          var kt = bsJuni ? 0 : bsKijunTime(k);
+          if (kt === null) continue;
+          var yv = bsJuni ? -Number(t.j[k]) : -(Number(t.r[k]) - kt);
+          pts.push({ k: k, y: yv });
+          if (yv < minY) minY = yv;
+          if (yv > maxY) maxY = yv;
+        }
+        sen.push({ e: e, x: x, pts: pts });
+      }
+      var kizami = 5;
+      if (bsJuni) {
+        minY = -bsT.length - 0.5;
+        maxY = -0.5;
+      } else {
+        minY = Math.floor(minY / 60) * 60 - 30;
+        maxY = Math.ceil(maxY / 60) * 60 + 30;
+        // 目盛りは8本くらいまで(1分ごと。差が大きいときは2分・3分ごと)
+        kizami = 60 * Math.max(1, Math.ceil((maxY - minY) / 60 / 8));
+      }
+      var py = function (v) { return T + ph * (maxY - v) / (maxY - minY); };
+      var svg = sv("svg", { viewBox: "0 0 " + W + " " + H, role: "img", "aria-label": bsJuni ? "順位推移" : "タイム差推移" });
+      svg.appendChild(sv("rect", { x: L, y: T, width: pw, height: ph, "class": "bs-waku" }));
+      if (bsJuni) {
+        for (var r = 1; r <= bsT.length; r++) {
+          if (r !== 1 && r % kizami !== 0) continue;
+          svg.appendChild(sv("line", { x1: L, x2: L + pw, y1: py(-r), y2: py(-r), "class": "bs-kousi" }));
+          svg.appendChild(sv("text", { x: L - 6, y: py(-r) + 4, "text-anchor": "end" }, r + "位"));
+        }
+      } else {
+        for (var v = Math.ceil(minY / kizami) * kizami; v <= maxY; v += kizami) {
+          svg.appendChild(sv("line", { x1: L, x2: L + pw, y1: py(v), y2: py(v), "class": v === 0 ? "bs-zero" : "bs-kousi" }));
+          var f = Math.round(-v / 60);
+          svg.appendChild(sv("text", { x: L - 6, y: py(v) + 4, "text-anchor": "end" }, v === 0 ? "0" : (f > 0 ? "+" + f : String(f)) + "分"));
+        }
+      }
+      for (var k2 = 0; k2 < bsKs; k2++) {
+        if (k2 > 0) svg.appendChild(sv("line", { x1: px(k2), x2: px(k2), y1: T, y2: T + ph, "class": "bs-kousi" }));
+        svg.appendChild(sv("text", { x: px(k2), y: T + ph + 18, "text-anchor": "middle" }, (k2 + 1) + "区"));
+      }
+      var kijunMei = bsTeamKijun
+        ? (bsKijunTeam < 0 ? "平均" : bsMei(bsKijunTeam))
+        : (bsKijun < 0 ? "平均" : (bsKijun === 0 ? "トップ" : (bsKijun + 1) + "位ライン"));
+      // 1本目(選んだチーム)をいちばん上に描く
+      sen.reverse();
+      sen.forEach(function (s) {
+        svg.appendChild(sv("polyline", {
+          points: s.pts.map(function (p) { return px(p.k) + "," + py(p.y); }).join(" "),
+          "class": "bs-sen bs-s" + s.e,
+        }));
+      });
+      sen.forEach(function (s) {
+        s.pts.forEach(function (p) {
+          var bun = bsMei(s.x) + "　" + (p.k + 1) + "区　" + Number(bsT[s.x].j[p.k]) + "位" + (bsJuni ? "" : "　" + kijunMei + "と" + bsSaMoji(-p.y));
+          var oshi = function () { $("bs-shirase").textContent = bun; };
+          var c = sv("circle", { cx: px(p.k), cy: py(p.y), r: 4.5, "class": "bs-ten bs-t" + s.e });
+          c.appendChild(sv("title", {}, bun));
+          svg.appendChild(c);
+          // 押しやすいように、見えない大きな丸も重ねる
+          var hit = sv("circle", { cx: px(p.k), cy: py(p.y), r: 12, "class": "bs-hit" });
+          hit.appendChild(sv("title", {}, bun));
+          hit.addEventListener("click", oshi);
+          svg.appendChild(hit);
+        });
+      });
+      var zu = $("bs-zu");
+      while (zu.firstChild) zu.removeChild(zu.firstChild);
+      zu.appendChild(svg);
+    };
+    $("bs-m-sa").addEventListener("click", function () { bsJuni = false; bsEgaku(); });
+    $("bs-m-juni").addEventListener("click", function () { bsJuni = true; bsEgaku(); });
+    kSel.addEventListener("change", function () {
+      if (bsTeamKijun) bsKijunTeam = Number(kSel.value); else bsKijun = Number(kSel.value);
+      bsEgaku();
+    });
+    shuSel.addEventListener("change", function () { bsTeamKijun = shuSel.value === "1"; bsKijunOpt(); bsEgaku(); });
+    bsSels.forEach(function (sl) { sl.addEventListener("change", bsEgaku); });
+    // ページの「チームを選ぶ」を選び直したら、4本を選び直す
+    bsTeam.addEventListener("change", function () { bsSettei(); bsEgaku(); });
+    bsSettei();
+    bsEgaku();
+  }
+
+  // 歴代記録(3.1.1。前の大会までの記録を貼った大会と、最終結果の段階。表の中身はアプリが作り、ページは見せるだけ)
+  var kr = d.kiroku || null;
+  if (kr && (kr.h || []).length) {
+    $("kiroku-sec").hidden = false;
+    $("kiroku-sum").textContent = String(kr.dai || "歴代記録");
+    $("kr-setsumei").textContent = kr.konkai
+      ? "開くと、この大会の結果が見えます。色の付いた行が、この大会の記録です。"
+      : "前の大会までの大会記録と区間記録です(この大会の結果は入っていません)。";
+    var krSel = $("kr-sel");
+    kr.h.forEach(function (h, i) { krSel.appendChild(new Option(String(h.n || ""), String(i))); });
+    var krEgaku = function () {
+      var h = kr.h[Number(krSel.value) || 0] || {};
+      var tb = $("kr-hyou");
+      while (tb.firstChild) tb.removeChild(tb.firstChild);
+      var mi = el("tr");
+      (h.m || []).forEach(function (x) { mi.appendChild(el("th", null, String(x))); });
+      tb.appendChild(mi);
+      var ko = h.k || [];
+      var gs = h.g || [];
+      gs.forEach(function (g, i) {
+        var tr = el("tr", ko.indexOf(i) >= 0 ? "konkai" : null);
+        (g || []).forEach(function (x) { tr.appendChild(el("td", null, String(x))); });
+        tb.appendChild(tr);
+      });
+      if (!gs.length) {
+        var tr0 = el("tr");
+        var td0 = el("td", null, "まだ記録がありません。");
+        td0.colSpan = (h.m || []).length || 1;
+        tr0.appendChild(td0);
+        tb.appendChild(tr0);
+      }
+    };
+    krSel.addEventListener("change", krEgaku);
+    krEgaku();
+    var krMoji = String(kr.moji || "");
+    if (krMoji) {
+      $("kr-moji-w").hidden = false;
+      $("kr-waku").value = krMoji;
+      $("kr-copy").addEventListener("click", function () {
+        copy(krMoji, function () {
+          shirase($("kr-shirase"), "コピーしました。次の大会の主催者のアプリの「前の大会までの記録」に貼ってください。", true);
+        }, function () {
+          shirase($("kr-shirase"), "自動でコピーできませんでした。下の「うまくコピーできないとき」を開いてください。", false);
+          $("kr-komaru").open = true;
+        });
+      });
+    }
+  }
+
+  // 大会要項
+  var y = d.youkou || {};
+  (y.kimari || []).forEach(function (g) { $("kimari").appendChild(el("p", null, g)); });
+  (y.course || []).forEach(function (g) { $("course").appendChild(el("p", null, g)); });
+  var ymoji = String(y.moji || "");
+  $("ywaku").value = ymoji;
+  function yCopy(p) {
+    copy(ymoji, function () {
+      shirase(p, "コピーしました。アプリの「大会要項を貼ってエントリーを作る」で使ってください。", true);
+    }, function () {
+      shirase(p, "自動でコピーできませんでした。ページの下の「大会要項」の枠の文字を全部選んでコピーしてください。", false);
+      $("youkou-d").open = true;
+    });
+  }
+  $("ycopy").addEventListener("click", function () { yCopy($("yshirase")); });
+  $("ycopy2").addEventListener("click", function () { yCopy($("yshirase2")); });
+
+  // 受付中：エントリーの送り方とフォーム
+  if (d.uketsuke) {
+    $("boshuu").hidden = false;
+    $("youkou-d").open = true;
+    // 受付の決まり(3.1.1。文はアプリが作る。j の行は目立たせる)
+    var uk = d.ukKimari || [];
+    uk.forEach(function (g) {
+      var b = String(g.b || "");
+      $("uk-kimari").appendChild(g.j ? el("p", "juuyou", b) : el("p", null, "・" + b));
+    });
+    if (uk.length) $("uk").hidden = false;
+    var f = String(d.form || "");
+    if (/^https?:\/\/\S+$/.test(f)) {
+      $("form").href = f;
+      $("form").hidden = false;
+      if (d.login) $("form-li").textContent = "できたエントリーの「文字列をコピー」を押し、下の「エントリーのフォームを開く」から、Google アカウントにログインして貼り、送ります。";
+    } else {
+      $("form-li").textContent = "できたエントリーの「文字列をコピー」を押し、主催者が案内したところへ送ります。";
+    }
+  }
+
+  // 主催者のひとこと
+  if (d.hitokoto) {
+    $("hitokoto").textContent = String(d.hitokoto);
+    $("hitokoto-sec").hidden = false;
+  }
+
+  // 自分のアプリの生中継で観る(区間の終わりからは、その区間までの文字列。ゴールは結果の文字列)
+  var ekr = live ? String(live.moji || "") : "";
+  if (ekr) {
+    $("live").hidden = false;
+    if (!live.zenbu) {
+      var made = String(live.made || "");
+      $("live-dai").textContent = "自分のアプリの生中継で観る(" + made + "まで)";
+      $("live-made").textContent = "この文字列で観られるのは" + made + "までです。続きは、ページの次の更新を待ってください。";
+      $("live-made").hidden = false;
+      $("furui").hidden = true;
+      $("dl").hidden = true;
+      $("furui2").hidden = false;
+    } else {
+      $("live-li4").textContent = "読み込むと、何区から観るかを選べます(前に観た人は、続きの区間が選ばれています)。「生中継で見る」を押すと始まります。結果は、ゴールのあとの「結果の画面」で見られます。";
+    }
+    // オープン大会は、まとめた文をオープン大会の画面で読む(3.2.2)
+    if (oopun) {
+      $("live-p").textContent = "この大会のレースを、箱庭小駅伝SSのアプリ(3.2.2以上)で、生中継で観られます。レースはそれぞれのアプリが計算するので、みんな同じレースになります。";
+      $("live-li1").textContent = "下の「まとめた文をコピー」を押します。";
+      $("live-li2").textContent = "箱庭小駅伝SSを開き、説明画面の設定タブの「オープン大会」を押します(競争モードのあいだは、帯の「対戦」からも開けます)。";
+      $("live-li3").textContent = "「まとめた文を読む」を押します(iPhone で貼り付けの許可を聞かれたら、許可してください)。";
+      $("live-li4").textContent = "読み込むと、何区から観るかを選べます。「生中継で見る」を押すと始まります。結果は「結果を見る」でも見られます。";
+      $("copy").textContent = "まとめた文をコピー";
+      $("komaru-p").textContent = "下の枠の文字を全部選んでコピーし、アプリのオープン大会の画面の「まとめた文を読む」を押してください。";
+      $("furui").hidden = true;
+      $("dl").hidden = true;
+      $("furui2").hidden = true;
+    }
+    var yomuBun = oopun
+      ? "コピーしました。アプリのオープン大会の画面の「まとめた文を読む」を押してください。"
+      : "コピーしました。アプリの交流戦の画面の「コピーした結果の文字列を読む」を押してください。";
+    $("nagasa").textContent = "文字列の長さ：" + ekr.length.toLocaleString("ja-JP") + "字";
+    $("waku").value = ekr;
+    $("copy").addEventListener("click", function () {
+      copy(ekr, function () {
+        shirase($("shirase"), yomuBun, true);
+      }, function () {
+        shirase($("shirase"), "自動でコピーできませんでした。下の「うまくコピーできないとき」を開いてください。", false);
+        $("komaru").open = true;
+      });
+    });
+    $("zenbu").addEventListener("click", function () {
+      var w = $("waku");
+      w.focus();
+      w.select();
+      w.setSelectionRange(0, w.value.length);
+    });
+    $("dl").addEventListener("click", function () {
+      var url = URL.createObjectURL(new Blob([ekr], { type: "text/plain" }));
+      var a = document.createElement("a");
+      a.href = url;
+      a.download = String(live.fileMei || "kouryuusen_kekka.txt");
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(function () { URL.revokeObjectURL(url); }, 10000);
+    });
+  }
+})();
+</script>
+</body>
+</html>
