@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>箱庭小駅伝SS オープン大会</title>
+<!--
+  箱庭小駅伝SS オープン大会の大会のページ(GitHub Pages などに置く1枚の HTML。外の部品は読みません)。
+  受付の状態とまとめた文は、Google Apps Script(uketsuke.gs)をウェブアプリとして公開したアドレスから読みます。
+  同じ場所に kekka.html(アプリのオープン大会のレースの画面の「結果のページ(HTML)を書き出す」で作るページ)を置くと、
+  その名札が今の回と同じときだけ「結果発表を見る」と、主催者のアプリで出たレースの番号(kekka.html の oopun.ban)を出します。
+  「これまでの大会」は、スクリプトが kekka.html から取り込んでスプレッドシートに貯めた成績を、開いたときに読んで出します。
+  置くときに書き換えるのは、下の SCRIPT_URL だけです。
+-->
+<style>
+  :root { color-scheme: dark; }
+  body { margin: 0; background: #000; color: #eee; font-family: -apple-system, "Hiragino Sans", "Noto Sans JP", sans-serif; line-height: 1.6; }
+  main { max-width: 640px; margin: 0 auto; padding: 16px; }
+  h1 { font-size: 1.4em; margin: 0.2em 0 0.6em; }
+  h2 { font-size: 1.1em; margin: 1.6em 0 0.4em; border-left: 4px solid #ffcc80; padding-left: 8px; }
+  p, li { margin: 0.3em 0; }
+  ul { padding-left: 1.2em; }
+  .juuyou { border: 2px solid #ff8a65; background: #2a1410; padding: 10px 12px; border-radius: 8px; font-weight: bold; }
+  .jotai { border: 1px solid #555; background: #151515; padding: 12px; border-radius: 8px; margin-top: 12px; }
+  .ookii { font-size: 1.3em; font-weight: bold; color: #ffe28a; }
+  .usui { color: #aaa; font-size: 0.92em; }
+  .chuui { color: #ffd54f; }
+  button, a.botan { display: inline-block; font-size: 1.05em; padding: 10px 16px; margin: 8px 8px 4px 0; border-radius: 22px; border: none;
+    background: #7cb342; color: #000; font-weight: bold; text-decoration: none; cursor: pointer; }
+  button.sub { background: #333; color: #eee; border: 1px solid #777; font-weight: normal; }
+  details { margin-top: 8px; }
+  summary { color: #9ccc65; cursor: pointer; }
+  pre { white-space: pre-wrap; word-break: break-all; font-size: 0.75em; background: #111; border: 1px solid #333; padding: 8px; max-height: 240px; overflow: auto; }
+  #copyShirase, .copyShirase { color: #9ccc65; font-weight: bold; }
+  .raceban { color: #f6c26b; font-size: 1.15em; font-weight: bold; margin: 8px 0 2px; }
+  /* これまでの大会 */
+  details.kai { border-top: 1px solid #333; padding: 6px 0; margin: 0; }
+  details.kai > summary { padding: 4px 0; }
+  .kaiNaka { padding: 4px 0 8px 8px; }
+  details.team { margin: 2px 0; }
+  details.team > summary { padding: 2px 0; }
+  table { border-collapse: collapse; width: 100%; font-size: 0.88em; margin: 4px 0 8px; }
+  th, td { border-bottom: 1px solid #2a2a2a; padding: 3px 4px; text-align: left; vertical-align: top; }
+  th { color: #aaa; font-weight: normal; }
+  td.kazu { text-align: right; white-space: nowrap; }
+</style>
+</head>
+<body>
+<main>
+  <h1>箱庭小駅伝SS オープン大会</h1>
+  <p class="juuyou">エントリーはお一人1チームまでです。フォームは、送るのに Google アカウントへのログインが要ります(メールアドレスは集めません)。</p>
+  <p>競争モードのチームで、最大30チームが同じ正月駅伝を走る大会です。受付は正午から夜8時までで、締め切りのあとにこのページに出る「まとめた文」をアプリで読むと、みんなのアプリで同じレースになります。結果発表のページも、このページから開けます。</p>
+
+  <div class="jotai" id="jotai"><p class="usui">受付の状態を読んでいます…</p></div>
+  <button class="sub" type="button" onclick="yomu()">最新にする</button>
+
+  <h2>参加のしかた</h2>
+  <ul>
+    <li>アプリは 3.2.2 以上にしてください。</li>
+    <li>競争モードで遊んでいるときに、アプリの「オープン大会」の画面を開きます(説明画面の設定タブの「オープン大会」か、帯の「対戦」)。</li>
+    <li>「エントリーを作る」で、チームと区間ごとの走者と指示を決めます(補欠と当日変更はありません)。</li>
+    <li>「エントリーの文字列をコピー」を押して、受付中にこのページの「エントリーのフォームを開く」から貼って送ります。</li>
+    <li>締め切りまでは、出し直せます(先着の順番は、最初に出したときのままです)。</li>
+    <li>締め切りのあと、このページの「まとめた文をコピー」を押し、アプリの「まとめた文を読む」で読みます。</li>
+  </ul>
+
+  <h2>決まり</h2>
+  <ul>
+    <li>正月駅伝の初めのコースの10区間です。往路(1〜5区)と復路(6〜10区)に分けて走ります。</li>
+    <li>出られるのは競争モードのチームだけです(何年目でも)。調子は全員100です。</li>
+    <li>目標順位は出場チーム数の半分(切り上げ。30チームなら15位)で、全チーム共通です。目標順位による補正があります。</li>
+    <li>先着30チームです。30チームに達したら、その時点で締め切ります。</li>
+    <li>エントリーはお一人1チームまでです。アカウントを変えての複数のエントリーはご遠慮ください。見つけたときは、主催者が除くことがあります。</li>
+    <li>夜8時より後に出した・出し直したエントリーは使いません。</li>
+    <li>2チームに満たないときは、不成立です。</li>
+    <li>締め切りのあと、主催者が結果発表のページを載せます。結果発表のページには、チームの名前が出ます。</li>
+    <li>結果は、このページの「これまでの大会」にも残ります(チームと選手の名前と成績が出ます)。</li>
+    <li>大会記録と区間記録(歴代10位まで)は、回をまたいで引き継ぎます。生中継で区間新・大会新を言い、結果発表のページで歴代記録を見られます。</li>
+    <li>ふさわしくない名前は、主催者が伏せたり、エントリーを除いたりすることがあります。</li>
+    <li>主催者は参加しません。</li>
+    <li>大会の結果は、自分の世界には何も残りません。</li>
+  </ul>
+
+  <h2>これまでの大会</h2>
+  <p class="usui">回を押すと順位と総合タイム、チームを押すと区間ごとの成績が出ます。「この回をアプリで観る」で、その回の生中継をアプリで観られます(レースの番号が同じなら、同じレースです)。</p>
+  <div id="rekidai"><p class="usui">読んでいます…</p></div>
+
+  <h2>オープン大会を開くには</h2>
+  <p>オープン大会は、だれでも開けます。エントリーの文字列を集め、頭に「【オープン大会：大会の名前】」の1行を付けて、1つの文につないで配るだけです。このページとスクリプトも、そのまま写して使えます(このページを置いたリポジトリの README をご覧ください)。</p>
+  <p class="usui">#箱庭小駅伝SS</p>
+</main>
+
+<script>
+  // ここだけ書き換える: uketsuke.gs をウェブアプリとして公開したアドレス(…/exec)
+  const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbytVDcrm6BdqHCkTH7Qux_pFg8TtvKaVGX-KPByAUcR7AJobFqRChPGRSgklb08EAap/exec';
+
+  const YOUBI = ['日', '月', '火', '水', '木', '金', '土'];
+  let matome = '';
+
+  // ミリ秒から、日本時間の「12月6日(日) 正午」のような字
+  function hiduke(ms, jikanDake) {
+    const d = new Date(ms + 9 * 3600 * 1000);
+    const h = d.getUTCHours(), mi = d.getUTCMinutes();
+    const jikan = h === 12 && mi === 0 ? '正午' : (h < 12 ? '午前' + h + '時' : '夜' + (h - 12) + '時') + (mi ? mi + '分' : '');
+    if (jikanDake) return jikan;
+    return (d.getUTCMonth() + 1) + '月' + d.getUTCDate() + '日(' + YOUBI[d.getUTCDay()] + ') ' + jikan;
+  }
+
+  function esc(s) {
+    return String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  }
+
+  function tsugiBun(o) {
+    if (!o.tsugi) return '<p>次の受付は、X などでお知らせします。</p>';
+    return '<p>次の受付: <b>' + esc(hiduke(o.tsugi.hajime)) + '〜' + esc(hiduke(o.tsugi.owari, true)) + '</b>(日本時間)</p>';
+  }
+
+  function matomeRan(o, dai) {
+    matome = o.matome || '';
+    return '<p class="ookii">' + esc(dai) + '</p>' +
+      '<p>' + esc(o.kai.nafuda) + '　' + o.kazu + 'チーム</p>' +
+      '<button type="button" onclick="copy()">まとめた文をコピー</button> <span id="copyShirase"></span>' +
+      '<p class="usui">コピーしたら、アプリのオープン大会の画面の「まとめた文を読む」を押します。</p>' +
+      '<details><summary>まとめた文を見る</summary><pre>' + esc(matome) + '</pre></details>' +
+      '<div id="kekka"><p class="usui">結果発表を確かめています…</p></div>';
+  }
+
+  // 同じ場所の kekka.html の名札が[nafuda]と同じなら、結果発表のリンクと、主催者のアプリで出たレースの番号を出す
+  // (上げる前と、前の回の結果のときは「準備中」)
+  function kekkaMiru(nafuda) {
+    const el = document.getElementById('kekka');
+    if (!el) return;
+    const junbi = () => {
+      el.innerHTML = '<p class="usui">結果発表は準備中です。結果のページを載せると、ここに主催者のレースの番号も出ます。</p>';
+    };
+    fetch('kekka.html', { cache: 'no-store' })
+      .then((r) => (r.ok ? r.text() : ''))
+      .then((t) => {
+        // ページの中身(data)を読む。読めなければ、名札だけを探す
+        let n = null;
+        let ban = '';
+        const dm = /<script type="application\/json" id="data">([\s\S]*?)<\/script>/.exec(t);
+        try {
+          const d = dm ? JSON.parse(dm[1]) : null;
+          if (d && d.oopun && typeof d.oopun.nafuda === 'string') {
+            n = d.oopun.nafuda;
+            if (/^[0-9]{4}$/.test(String(d.oopun.ban || ''))) ban = String(d.oopun.ban);
+          }
+        } catch (e) {
+          n = null;
+        }
+        if (n === null) {
+          const m = /"oopun":\{"nafuda":"((?:[^"\\]|\\.)*)"/.exec(t);
+          try { n = m ? JSON.parse('"' + m[1] + '"') : null; } catch (e) { n = null; }
+        }
+        if (n !== null && n === nafuda) {
+          el.innerHTML = '<a class="botan" href="kekka.html">結果発表を見る(順位が出ます)</a>' +
+            (ban
+              ? '<p class="raceban">主催者のレースの番号　' + esc(ban) + '</p>' +
+                '<p class="usui">アプリでまとめた文を読んだときのレースの番号と同じなら、主催者と同じレースです。違うときは、アプリが最新か、まとめた文を全部コピーできたかを確かめてください。</p>'
+              : '');
+        } else {
+          junbi();
+        }
+      })
+      .catch(junbi);
+  }
+
+  function egaku(o) {
+    const el = document.getElementById('jotai');
+    let h = '';
+    if (o.jotai === 'uketsuke') {
+      h = '<p class="ookii">受付中</p>' +
+        '<p>' + esc(o.kai.nafuda) + '　' + esc(hiduke(o.kai.owari, true)) + 'まで(日本時間)</p>' +
+        '<p>いま <b>' + o.kazu + '</b> チーム(最大' + o.saidai + 'チーム。数は5分ごとに変わります)</p>' +
+        '<a class="botan" href="' + esc(o.form) + '" target="_blank" rel="noopener">エントリーのフォームを開く</a>' +
+        '<p class="chuui">フォームは、送るのに Google アカウントへのログインが要ります。エントリーはお一人1チームまでです。</p>';
+    } else if (o.jotai === 'shimekiri' && o.matome) {
+      // 締め切って7日までは「締め切りました」、それより後は前の回として出す(次の回が始まるまで、まとめた文は残る)
+      const chikai = o.ima - o.kai.owari < 7 * 24 * 3600 * 1000;
+      h = matomeRan(o, chikai ? '締め切りました' : '前の回のまとめた文') + tsugiBun(o);
+    } else if (o.jotai === 'fuseiritsu') {
+      h = '<p class="ookii">不成立</p><p>' + esc(o.kai.nafuda) + 'は、2チームに満たなかったので不成立です。</p>' + tsugiBun(o);
+    } else {
+      h = '<p class="ookii">受付前</p>' + tsugiBun(o);
+    }
+    el.innerHTML = h;
+    if (o.jotai === 'shimekiri' && o.matome) kekkaMiru(o.kai.nafuda);
+  }
+
+  function copy() {
+    copyMoji(matome, (s) => { document.getElementById('copyShirase').textContent = s; });
+  }
+
+  // 文[moji]をコピーして、結果を[shirase]で知らせる
+  function copyMoji(moji, shirase) {
+    if (navigator.clipboard && window.isSecureContext) {
+      navigator.clipboard.writeText(moji).then(() => shirase('コピーしました'), () => copyFuru(moji, shirase));
+    } else {
+      copyFuru(moji, shirase);
+    }
+  }
+
+  // 古いブラウザ向けのコピー
+  function copyFuru(moji, shirase) {
+    const t = document.createElement('textarea');
+    t.value = moji;
+    t.setAttribute('readonly', '');
+    t.style.position = 'fixed';
+    t.style.top = '-1000px';
+    document.body.appendChild(t);
+    t.select();
+    t.setSelectionRange(0, t.value.length);
+    let ok = false;
+    try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+    document.body.removeChild(t);
+    shirase(ok ? 'コピーしました' : 'コピーできませんでした。「まとめた文を見る」から全部選んでコピーしてください。');
+  }
+
+  // ---------------- これまでの大会 ----------------
+
+  // 秒[s]を「5:23:45」(1時間より短ければ「58:12」)に
+  function jikan(s) {
+    const n = Math.max(0, Math.floor(Number(s) || 0));
+    const h = Math.floor(n / 3600), m = Math.floor((n % 3600) / 60), b = n % 60;
+    return (h > 0 ? h + ':' + String(m).padStart(2, '0') : String(m)) + ':' + String(b).padStart(2, '0');
+  }
+
+  // 回の一覧([l] は開催日の順。新しい回を上に出す)
+  function rekidaiEgaku(l) {
+    const el = document.getElementById('rekidai');
+    if (!Array.isArray(l) || l.length === 0) {
+      el.innerHTML = '<p class="usui">まだありません。</p>';
+      return;
+    }
+    el.innerHTML = l.slice().reverse().map((x) =>
+      '<details class="kai" data-nafuda="' + esc(x.nafuda) + '"><summary>' +
+        (x.kai ? '第' + esc(x.kai) + '回　' : '') + esc(x.nafuda) + '　' + esc(x.n) + 'チーム　優勝 ' + esc(x.yuushou) + '(' + esc(x.time) + ')' +
+      '</summary><div class="kaiNaka"><p class="usui">読んでいます…</p></div></details>'
+    ).join('');
+    for (const d of el.querySelectorAll('details.kai')) {
+      d.addEventListener('toggle', () => { if (d.open && !d.dataset.yonda) kaiYomu(d); });
+    }
+  }
+
+  // 1回分を読む(JSONP。回ごとにコールバックの名前を分ける)
+  let kaiBan = 0;
+  const kaiMatome = {};
+  function kaiYomu(d) {
+    const naka = d.querySelector('.kaiNaka');
+    const ban = ++kaiBan;
+    const cb = 'kaiKita' + ban;
+    const s = document.createElement('script');
+    window[cb] = (o) => {
+      delete window[cb];
+      s.remove();
+      try {
+        if (!o || o.nai || !o.seiseki) {
+          naka.innerHTML = '<p class="usui">この回は見られません。</p>';
+          return;
+        }
+        d.dataset.yonda = '1';
+        kaiMatome[ban] = o.matome || '';
+        naka.innerHTML = kaiNaka(o, ban);
+      } catch (e) {
+        naka.innerHTML = '<p class="chuui">この回を読めませんでした。</p>';
+      }
+    };
+    s.src = SCRIPT_URL + '?rekidai=' + encodeURIComponent(d.dataset.nafuda) + '&callback=' + cb + '&t=' + Date.now();
+    s.onerror = () => { delete window[cb]; naka.innerHTML = '<p class="chuui">この回を読めませんでした。閉じて開き直してください。</p>'; };
+    document.body.appendChild(s);
+  }
+
+  // 1回分の中身(順位表と、チームごとの区間の成績)
+  function kaiNaka(o, ban) {
+    const s = o.seiseki;
+    const km = Array.isArray(s.km) ? s.km : [];
+    let h = (/^[0-9]{4}$/.test(String(s.ban || '')) ? '<p class="raceban">レースの番号　' + esc(s.ban) + '</p>' : '') +
+      '<p class="usui">' + esc(s.n) + 'チーム・目標順位' + esc(s.mk) + '位</p>';
+    if (o.matome) {
+      h += '<button type="button" class="sub" onclick="kaiCopy(' + ban + ', this)">この回をアプリで観る(まとめた文をコピー)</button> <span class="copyShirase"></span>' +
+        '<p class="usui">コピーしたら、アプリのオープン大会の画面の「まとめた文を読む」を押します。</p>';
+    }
+    for (const t of s.t || []) {
+      const k = Array.isArray(t.k) ? t.k : [];
+      h += '<details class="team"><summary>' + esc(t.j) + '位　' + esc(t.m) + '　' + esc(jikan(t.s)) + '</summary>' +
+        (t.o ? '<p class="usui">往路 ' + esc(jikan(t.o[0])) + '(' + esc(t.o[1]) + '位)　復路 ' + esc(jikan(t.f ? t.f[0] : 0)) + '(' + esc(t.f ? t.f[1] : '-') + '位)</p>' : '') +
+        '<table><tr><th>区間</th><th>選手</th><th>タイム</th><th>区間</th><th>通過</th></tr>' +
+        k.map((x, i) =>
+          '<tr><td>' + (i + 1) + '区' + (km[i] ? '<br><span class="usui">' + esc((km[i] / 1000).toFixed(1)) + 'km</span>' : '') + '</td>' +
+          '<td>' + esc(x[0]) + '(' + esc(x[1]) + '年)</td><td class="kazu">' + esc(jikan(x[2])) + '</td>' +
+          '<td class="kazu">' + esc(x[3]) + '位</td><td class="kazu">' + esc(x[4]) + '位</td></tr>'
+        ).join('') +
+        '</table></details>';
+    }
+    return h;
+  }
+
+  function kaiCopy(ban, b) {
+    const shirase = b.nextElementSibling;
+    copyMoji(kaiMatome[ban] || '', (x) => { shirase.textContent = x; });
+  }
+
+  // 受付の状態を読む(JSONP。ほかのサイトのスクリプトを、script の要素で読む)
+  function yomu() {
+    const el = document.getElementById('jotai');
+    const mae = document.getElementById('jotaiScript');
+    if (mae) mae.remove();
+    const s = document.createElement('script');
+    s.id = 'jotaiScript';
+    s.src = SCRIPT_URL + '?callback=jotaiKita&t=' + Date.now();
+    s.onerror = () => {
+      el.innerHTML = '<p class="chuui">受付の状態を読めませんでした。少し待ってから、「最新にする」を押してください。</p>';
+      const r = document.getElementById('rekidai');
+      if (!r.querySelector('details.kai')) r.innerHTML = '<p class="usui">読めませんでした。</p>';
+    };
+    document.body.appendChild(s);
+  }
+
+  function jotaiKita(o) {
+    try {
+      egaku(o);
+    } catch (e) {
+      document.getElementById('jotai').innerHTML = '<p class="chuui">受付の状態を読めませんでした。</p>';
+    }
+    // これまでの大会(開いている回があれば、そのまま残す)
+    try {
+      const el = document.getElementById('rekidai');
+      if (!el.querySelector('details.kai[open]')) rekidaiEgaku(o.rekidai);
+    } catch (e) {
+      document.getElementById('rekidai').innerHTML = '<p class="usui">読めませんでした。</p>';
+    }
+  }
+
+  yomu();
+</script>
+</body>
+</html>
