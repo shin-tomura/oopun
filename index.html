@@ -46,6 +46,12 @@
   th, td { border-bottom: 1px solid #2a2a2a; padding: 3px 4px; text-align: left; vertical-align: top; }
   th { color: #aaa; font-weight: normal; }
   td.kazu { text-align: right; white-space: nowrap; }
+  /* これまでの大会の三大駅伝の回(三大駅伝ポイントの順位と、駅伝ごとの欄) */
+  .sandaiDai { color: #f6c26b; font-weight: bold; margin: 10px 0 2px; }
+  p.sandai { margin: 4px 0; }
+  details.eki { border-top: 1px solid #2a2a2a; padding: 4px 0; }
+  details.eki > summary { padding: 4px 0; }
+  .ekiNaka { padding: 2px 0 6px 8px; }
 </style>
 </head>
 <body>
@@ -65,7 +71,7 @@
     </ul>
   </div>
   <p class="juuyou">エントリーはお一人1チームまでです。フォームは、送るのに Google アカウントへのログインが要ります(メールアドレスは集めません)。</p>
-  <p>競争モードのチームで、最大30チームが同じ駅伝を走る大会です(コースは回ごとに変わります)。受付は12時頃から20時までで、締め切りのあとにこのページに出る「まとめた文」をアプリで読むと、みんなのアプリで同じレースになります。結果発表のページも、このページから開けます。</p>
+  <p>競争モードのチームで、最大30チームが同じ駅伝を走る大会です。コースは「三大駅伝」(10月駅伝・11月駅伝・正月駅伝を同じチームで走ります)です。受付は12時頃から20時までで、締め切りのあとにこのページに出る「まとめた文」をアプリで読むと、みんなのアプリで同じレースになります。結果発表のページも、このページから開けます。</p>
 
   <div class="jotai" id="jotai"><p class="usui">受付の状態を読んでいます…</p></div>
   <button class="sub" type="button" onclick="yomu()">最新にする</button>
@@ -82,7 +88,7 @@
 
   <h2>決まり</h2>
   <ul>
-    <li>第2回のコースは「三大駅伝」です。10月駅伝(6区間45.1km)・11月駅伝(8区間106.8km)・正月駅伝(10区間217.1km)の初めのコースを、同じチームで走ります。正月駅伝は往路(1〜5区)と復路(6〜10区)に分けて走ります。</li>
+    <li>コースは「三大駅伝」です(第2回から)。10月駅伝(6区間45.1km)・11月駅伝(8区間106.8km)・正月駅伝(10区間217.1km)の初めのコースを、同じチームで走ります。正月駅伝は往路(1〜5区)と復路(6〜10区)に分けて走ります。</li>
     <li>同じ選手が、いくつの駅伝を走ってもかまいません。</li>
     <li>駅伝ごとに順位を決め、1位30点・2位29点…30位1点を付けて、3つの点の合計(三大駅伝ポイント)でも順位を決めます(出場が30チームより少なくても、1位は30点です)。同じ点のときは、3つの中でいちばん良い順位が上のチームを上にし、それでも同じなら正月駅伝の順位で決めます。</li>
     <li>出られるのは、3.2.6の新しいルールで始めた競争モードのチームだけです(何年目でも)。調子は全員100で、経験補正はありません。</li>
@@ -101,7 +107,7 @@
   </ul>
 
   <h2>これまでの大会</h2>
-  <p class="usui">回を押すと順位と総合タイム、チームを押すと区間ごとの成績が出ます。「この回をアプリで観る」で、その回の生中継をアプリで観られます(レースの番号が同じなら、同じレースです)。</p>
+  <p class="usui">回を押すと順位と総合タイム、チームを押すと区間ごとの成績が出ます。三大駅伝の回は、三大駅伝ポイントの順位の下にある駅伝の名前を押すと、その駅伝の順位が出ます。「この回をアプリで観る」で、その回の生中継をアプリで観られます(レースの番号が同じなら、同じレースです)。</p>
   <div id="rekidai"><p class="usui">読んでいます…</p></div>
 
   <h2>オープン大会を開くには</h2>
@@ -277,7 +283,7 @@
     return (h > 0 ? h + ':' + String(m).padStart(2, '0') : String(m)) + ':' + String(b).padStart(2, '0');
   }
 
-  // 回の一覧([l] は開催日の順。新しい回を上に出す)
+  // 回の一覧([l] は開催日の順。新しい回を上に出す。koosu はコースの名前。三大駅伝の回の time は三大駅伝ポイント(「75点」))
   function rekidaiEgaku(l) {
     const el = document.getElementById('rekidai');
     if (!Array.isArray(l) || l.length === 0) {
@@ -286,7 +292,8 @@
     }
     el.innerHTML = l.slice().reverse().map((x) =>
       '<details class="kai" data-nafuda="' + esc(x.nafuda) + '"><summary>' +
-        (x.kai ? '第' + esc(x.kai) + '回　' : '') + esc(x.nafuda) + '　' + esc(x.n) + 'チーム　優勝 ' + esc(x.yuushou) + '(' + esc(x.time) + ')' +
+        (x.kai ? '第' + esc(x.kai) + '回　' : '') + (x.koosu ? esc(x.koosu) + '　' : '') +
+        esc(x.nafuda) + '　' + esc(x.n) + 'チーム　優勝 ' + esc(x.yuushou) + '(' + esc(x.time) + ')' +
       '</summary><div class="kaiNaka"><p class="usui">読んでいます…</p></div></details>'
     ).join('');
     for (const d of el.querySelectorAll('details.kai')) {
@@ -322,16 +329,35 @@
     document.body.appendChild(s);
   }
 
-  // 1回分の中身(順位表と、チームごとの区間の成績)
+  // 1回分の中身(順位表と、チームごとの区間の成績。三大駅伝(成績の形の番号2)は、三大駅伝ポイントの順位と、駅伝ごとの欄)
   function kaiNaka(o, ban) {
     const s = o.seiseki;
-    const km = Array.isArray(s.km) ? s.km : [];
     let h = (/^[0-9]{4}$/.test(String(s.ban || '')) ? '<p class="raceban">レースの番号　' + esc(s.ban) + '</p>' : '') +
       '<p class="usui">' + esc(s.n) + 'チーム・目標順位' + esc(s.mk) + '位</p>';
     if (o.matome) {
       h += '<button type="button" class="sub" onclick="kaiCopy(' + ban + ', this)">この回をアプリで観る(まとめた文をコピー)</button> <span class="copyShirase"></span>' +
         '<p class="usui">コピーしたら、アプリのオープン大会の画面の「まとめた文を読む」を押します。</p>';
     }
+    if (s.v !== 2) return h + ekiNaka(s);
+    // 三大駅伝：三大駅伝ポイントの順位(駅伝ごとの順位は「10月 3位」のように短く)と、駅伝ごとの欄(開くと順位と区間の成績)
+    const eki = Array.isArray(s.eki) ? s.eki : [];
+    const mijikai = eki.map((e) => String(e.mei || '').replace(/駅伝$/, ''));
+    h += '<p class="sandaiDai">三大駅伝ポイント</p>';
+    for (const t of s.s || []) {
+      const r = Array.isArray(t.r) ? t.r : [];
+      h += '<p class="sandai">' + esc(t.j) + '位　' + esc(t.m) + '　<b>' + esc(t.p) + '点</b><br><span class="usui">' +
+        r.map((x, i) => esc(mijikai[i] || '') + ' ' + esc(x) + '位').join('・') + '</span></p>';
+    }
+    for (const e of eki) {
+      h += '<details class="eki"><summary>■' + esc(e.mei || '') + '</summary><div class="ekiNaka">' + ekiNaka(e) + '</div></details>';
+    }
+    return h;
+  }
+
+  // 1つの駅伝の、順位と総合タイム(押すとチームごとの区間の成績)。[s] は成績の形の番号1か、三大駅伝の駅伝ごとの成績(eki の1つ)
+  function ekiNaka(s) {
+    const km = Array.isArray(s.km) ? s.km : [];
+    let h = '';
     for (const t of s.t || []) {
       const k = Array.isArray(t.k) ? t.k : [];
       h += '<details class="team"><summary>' + esc(t.j) + '位　' + esc(t.m) + '　' + esc(jikan(t.s)) + '</summary>' +

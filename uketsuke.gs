@@ -18,12 +18,18 @@
  *     1行ずつ並べたものです。
  *   - 歴代記録:締め切るときに KEKKA_URL の結果のページ(kekka.html)を読み、その名札が前の回と同じなら、ページの
  *     「この大会までの記録」の文字列を取って覚え、まとめた文に入れます(前の回の結果のページを上げ忘れたら、それより前の
- *     記録のまま続けます)。試しの回は、覚えた記録を変えません。
+ *     記録のまま続けます)。試しの回は、覚えた記録を変えません。三大駅伝の結果のページなら、駅伝ごとの記録の文字列(3つ)を
+ *     全部覚えて、まとめた文に1行ずつ入れます(アプリが区間の数で駅伝ごとに振り分けます)。
  *   - これまでの大会:1時間に1回 KEKKA_URL の結果のページを読み、このスクリプトが締め切った公式の回(試しの回と不成立の回は
  *     除く)のページなら、成績とまとめた文をスプレッドシート(junbi() が作る「これまでの大会」)に1回1行で貯めます。大会の
  *     ページの「これまでの大会」の欄は、ここから読みます。同じ回のページを置き直すと、その行を書き直します。
  *     ページに出したくない回は、行を消さずに「出さない」の列に印を付けます(1時間以内にページから消えます。消した行は、
  *     その回の結果のページが置いてあるあいだは取り込み直されます)。すぐ取り込みたいときは torikomi() を動かします。
+ *     成績は、1つのコースの駅伝(形の番号1)と三大駅伝(形の番号2。優勝は三大駅伝ポイントの1位で、「優勝タイム」の列は点)を
+ *     取り込みます。「回」は、このスクリプトが公式の回を締め切った順(KAKO)で数えます(kirokuKesu で記録をやり直しても、
+ *     数え直しません)。
+ *   - フォームの説明は、junbi() がフォームを初めて作るときだけ書きます(フォームの画面で直した説明が、junbi() を動かし直しても
+ *     消えないように)。
  *
  * スクリプト プロパティ(プロジェクトの設定 → スクリプト プロパティ)
  *   NAFUDA      名札の日付の後ろに付ける言葉(例: 公式)。空なら日付だけ。
@@ -87,15 +93,16 @@ function junbi() {
       .setHelpText('「EKO1-」で始まるエントリーの文字列を、そのまま貼ってください。')
       .build();
     form.addParagraphTextItem().setTitle('エントリーの文字列').setRequired(true).setValidation(validation);
+    // 説明は、フォームを初めて作るときだけ書く(主催者がフォームの画面で直した説明(太字など)が、junbi を動かし直しても
+    // 消えないように。前は動かすたびに書き直していた)
+    form.setDescription(
+      'オープン大会の画面の「エントリーの文字列をコピー」でコピーした文字列を、そのまま貼ってください。\n' +
+        '送るには Google アカウントへのログインが要ります(メールアドレスは集めません)。締め切りまでは、出し直せます。\n' +
+        'エントリーはお一人1チームまでです。アカウントを変えての複数のエントリーはご遠慮ください。見つけたときは、主催者が除くことがあります。'
+    );
     formId = form.getId();
     p.setProperty('FORM_ID', formId);
   }
-  // 説明は junbi を動かすたびに書き直す(前に作ったフォームにも、新しい説明が入るように)
-  form.setDescription(
-    'オープン大会の画面の「エントリーの文字列をコピー」でコピーした文字列を、そのまま貼ってください。\n' +
-      '送るには Google アカウントへのログインが要ります(メールアドレスは集めません)。締め切りまでは、出し直せます。\n' +
-      'エントリーはお一人1チームまでです。アカウントを変えての複数のエントリーはご遠慮ください。見つけたときは、主催者が除くことがあります。'
-  );
   form.setLimitOneResponsePerUser(true);
   form.setAllowResponseEdits(true);
   form.setCollectEmail(false);
@@ -384,15 +391,19 @@ function kekkaYomu_(p) {
   }
 }
 
-/** 結果のページを読み、名札が前の回と同じなら、この回までの記録の文字列を覚える(試しの回では呼ばない) */
+/**
+ * 結果のページを読み、名札が前の回と同じなら、この回までの記録の文字列を覚える(試しの回では呼ばない)。
+ * 三大駅伝の結果のページ(oopun.sandai)は、駅伝ごとの記録の文字列(oopun.kiroku。走る順に3つ)を改行でつないで覚える
+ * (まとめた文に1行ずつ入り、読んだアプリが区間の数で駅伝ごとに振り分ける)。1つのコースのページは kiroku.moji の1つ
+ */
 function kirokuToru_(p) {
   const mae = p.getProperty('MAE_NAFUDA');
   if (!mae) return;
   const d = kekkaYomu_(p);
-  const moji = d && d.kiroku && d.kiroku.moji;
-  if (d && d.oopun && d.oopun.nafuda === mae && typeof moji === 'string' && /^EKK1-[A-Za-z0-9_-]+$/.test(moji)) {
-    nagaiKaku_(p, 'KIROKU', moji);
-  }
+  if (!d || !d.oopun || d.oopun.nafuda !== mae) return;
+  const l = d.oopun.sandai && Array.isArray(d.oopun.kiroku) ? d.oopun.kiroku : [d.kiroku && d.kiroku.moji];
+  const moji = l.filter((x) => typeof x === 'string' && /^EKK1-[A-Za-z0-9_-]+$/.test(x));
+  if (moji.length > 0) nagaiKaku_(p, 'KIROKU', moji.join('\n'));
 }
 
 /** 締め切って、まとめた文を作る */
@@ -476,8 +487,36 @@ function rekidaiMatome_(g) {
 }
 
 /**
+ * 成績[s]の優勝チームの名前(m)と、「優勝タイム」の列の字(time)と、チーム数(n)。取り込める形でなければnull。
+ * 形の番号1は1つのコースの駅伝(総合タイムの順。t)、2は三大駅伝(三大駅伝ポイントの順。s。「優勝タイム」の列は点。
+ * 駅伝ごとの成績は eki に、形の番号1と同じ形で入っている)
+ */
+function seisekiYuushou_(s) {
+  if (!s) return null;
+  if (s.v === 1 && Array.isArray(s.t) && s.t.length >= 2) return { m: String(s.t[0].m || ''), time: jikan_(s.t[0].s), n: s.t.length };
+  if (s.v === 2 && Array.isArray(s.s) && s.s.length >= 2 && Array.isArray(s.eki)) {
+    return { m: String(s.s[0].m || ''), time: (Number(s.s[0].p) || 0) + '点', n: s.s.length };
+  }
+  return null;
+}
+
+/** 成績(JSON の字)[js]のコースの名前(三大駅伝は形の番号2。1つのコースは区間の数から。分からなければ'') */
+function koosuMei_(js) {
+  try {
+    const s = JSON.parse(js);
+    if (s.v === 2) return '三大駅伝';
+    const n = Array.isArray(s.km) ? s.km.length : 0;
+    return n === 10 ? '正月駅伝' : n === 8 ? '11月駅伝' : n === 6 ? '10月駅伝' : '';
+  } catch (e) {
+    return '';
+  }
+}
+
+/**
  * 結果のページを読み、このスクリプトが締め切った公式の回のページなら、成績とまとめた文をシートに書く(同じ回の行があれば、
- * 中身が変わったときだけ書き直す。「出さない」の印はそのまま)。最後に、ページに出す一覧を作り直す
+ * 中身が変わったときだけ書き直す。「出さない」の印はそのまま)。最後に、ページに出す一覧を作り直す。
+ * 「回」は、公式の回を締め切った順(KAKO の何番目か)。結果のページの成績の kai(アプリの歴代記録の第何回か)は、記録を
+ * やり直すと1から数え直しになるので使わない
  */
 function rekidaiTorikomi_(p) {
   p.setProperty('REKIDAI_MITA', String(Date.now()));
@@ -486,21 +525,29 @@ function rekidaiTorikomi_(p) {
   try {
     const d = kekkaYomu_(p);
     const nafuda = d && d.oopun && d.oopun.nafuda;
-    const kai = JSON.parse(p.getProperty('KAKO') || '[]').filter((x) => x.n === nafuda)[0];
+    const kako = JSON.parse(p.getProperty('KAKO') || '[]');
+    const kaiBan = kako.findIndex((x) => x.n === nafuda) + 1;
+    const kai = kaiBan > 0 ? kako[kaiBan - 1] : null;
     const s = d && d.oopun && d.oopun.seiseki;
+    const yuushou = seisekiYuushou_(s);
     const matome = d && d.live && typeof d.live.moji === 'string' ? d.live.moji : '';
-    if (kai && s && s.v === 1 && Array.isArray(s.t) && s.t.length >= 2) {
+    if (kai && yuushou) {
       const seiseki = JSON.stringify(s);
       if (seiseki.length <= SEL) {
         const gyou = rekidaiGyou_(sh);
         let i = gyou.findIndex((g) => String(g[R_NAFUDA - 1]) === nafuda);
-        if (i < 0 || String(gyou[i][R_SEISEKI - 1]) !== seiseki || rekidaiMatome_(gyou[i]) !== matome) {
+        if (
+          i < 0 ||
+          String(gyou[i][R_KAI - 1]) !== String(kaiBan) ||
+          String(gyou[i][R_SEISEKI - 1]) !== seiseki ||
+          rekidaiMatome_(gyou[i]) !== matome
+        ) {
           const kire = [];
           for (let j = 0; j < matome.length; j += SEL) kire.push(matome.substring(j, j + SEL));
           if (kire.length === 0) kire.push('');
           const r = i < 0 ? sh.getLastRow() + 1 : i + 2;
           const dasanai = i < 0 ? false : gyou[i][R_DASANAI - 1];
-          const v = [Number(s.kai) || '', nafuda, hiMoji_(kai.h), Number(s.n) || s.t.length, String(s.t[0].m || ''), jikan_(s.t[0].s), dasanai, new Date(), seiseki].concat(kire);
+          const v = [kaiBan, nafuda, hiMoji_(kai.h), Number(s.n) || yuushou.n, yuushou.m, yuushou.time, dasanai, new Date(), seiseki].concat(kire);
           // 前の行のまとめた文の残り(前より短くなったとき)を消す
           if (i >= 0 && gyou[i].length > v.length) sh.getRange(r, v.length + 1, 1, gyou[i].length - v.length).clearContent();
           // 名札・開催日・優勝タイム・成績・まとめた文は、文字のまま入れる(日付や時刻として読まれないように)
@@ -520,12 +567,13 @@ function rekidaiTorikomi_(p) {
   }
 }
 
-/** ページに出す一覧(「出さない」を除き、開催日の順)を作り直して覚える */
+/** ページに出す一覧(「出さない」を除き、開催日の順。コースの名前も)を作り直して覚える */
 function rekidaiIchiranKaku_(p, sh) {
   const l = rekidaiGyou_(sh)
     .filter((g) => String(g[R_NAFUDA - 1]) && String(g[R_SEISEKI - 1]) && !dasanai_(g[R_DASANAI - 1]))
     .map((g) => ({
       kai: Number(g[R_KAI - 1]) || 0,
+      koosu: koosuMei_(String(g[R_SEISEKI - 1])),
       nafuda: String(g[R_NAFUDA - 1]),
       hi: String(g[R_HI - 1]),
       n: Number(g[R_N - 1]) || 0,
